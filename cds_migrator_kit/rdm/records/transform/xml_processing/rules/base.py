@@ -690,7 +690,7 @@ def title(self, key, value):
 
 _FUNDING_MODEL_MAP = {
     "scoap3": "scoap3",
-    "collective": "collective",
+    "collective": "other-collective-models",
     "cern-rp": "cern-rp",
     "cern-apc": "cern-individual-apcs",
     "other": "other",
