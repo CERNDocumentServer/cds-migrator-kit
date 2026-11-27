@@ -20,7 +20,7 @@ class NorthAreaModel(CdsOverdo):
 
     __query__ = conf_query(
         ["na58", "na61", "na62", "na63", "na64", "na65", "na66"],
-        exclusions="-037:CERN-STUDENTS-Note-* -980:THESIS -980:SCICOMMPUBLSPSC -980:PHOTOLAB",
+        exclusions="-980__:THESIS",
     )
 
     # the keys of the research model (the source of truth, see research.py) plus the

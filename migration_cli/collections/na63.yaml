@@ -1,6 +1,6 @@
 name: na63
 queries:
-  - q: '980:PREPRINT OR 980:ARTICLE OR 980:CONFERENCEPAPER 693__e:"NA63"'
+  - q: '980:PREPRINT OR 980:ARTICLE OR 980:CONFERENCEPAPER 693__e:"NA63" -037:CERN-STUDENTS-Note-* -980:SCICOMMPUBLSPSC -980:PHOTOLAB'
     dump_file_prefix: na63
 flags:
   include_plots: true

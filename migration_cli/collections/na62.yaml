@@ -1,6 +1,6 @@
 name: na62
 queries:
-  - q: "980__a:NA62_Papers OR 980__a:NA62_Reports OR 980__a:NA62_Proc"
+  - q: "980__a:NA62_Papers OR 980__a:NA62_Reports OR 980__a:NA62_Proc -037:CERN-STUDENTS-Note-* -980:SCICOMMPUBLSPSC -980:PHOTOLAB"
     dump_file_prefix: na62
 flags:
   include_plots: true
