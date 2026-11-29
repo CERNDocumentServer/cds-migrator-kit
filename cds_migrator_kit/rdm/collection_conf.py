@@ -304,6 +304,9 @@ def conf_query(collections: str | list[str], exclusions="", confs_dir=None):
     vary by model: they are given in ``exclusions``, in either notation (e.g.
     ``"-980__c:MIGRATED -690C_:SCICOM"``, translated the same way).
 
+    ``collection`` can be a list of collections, for a model shared by several of
+    them (each with its own community): their queries are joined together.
+
     A model is imported when the application starts, so the folder of the confs
     is not read from the application config: it is the environment variable
     ``INVENIO_CDS_MIGRATOR_KIT_COLLECTIONS_DIR`` (set in OpenShift invenio-config), else
@@ -314,6 +317,7 @@ def conf_query(collections: str | list[str], exclusions="", confs_dir=None):
         or os.environ.get("INVENIO_CDS_MIGRATOR_KIT_COLLECTIONS_DIR")
         or default_confs_dir()
     )
+
     queries = []
 
     if isinstance(collections, str):

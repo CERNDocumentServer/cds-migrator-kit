@@ -7,6 +7,7 @@
 
 """CDS-RDM CMS note model."""
 
+from cds_migrator_kit.rdm.collection_conf import conf_query
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -16,12 +17,11 @@ from cds_migrator_kit.transform.overdo import CdsOverdo
 class TechnicalSupportModel(CdsOverdo):
     """Translation model for MoUs."""
 
-    __query__ = """(980__:ARTICLE OR
-                   980__:PREPRINT OR
-                   980__:DEMSUPPLIERS OR
-                   980__:INTNOTETSPUBL OR 690C_:INTNOTETSPUBL)
-                   AND 710__.5:TS OR 710__.5:ST OR 710__.5:MT OR 710__.5:EST OR 710__.5:SB
-                   """
+    # the queries of the collection configurations of the departments that share this
+    # model, each one has its own community (migration_cli/collections/dep_*.yaml)
+    # (deleted, hidden and dummy records are always excluded), translated to the
+    # notation of the models
+    __query__ = conf_query(["dep_ts", "dep_mt", "dep_sb"])
 
     __ignore_keys__ = {
         "030__a",
