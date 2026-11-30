@@ -206,7 +206,8 @@ def search_merges(collection_query):
     981__a marks recids that were merged into the host record (the surviving
     copy). The host (``id_bibrec``) is the redirect destination (dump value).
     Each 981__a value is a merged-away recid (redirect key). Values containing
-    CER are ALEPH ids and are ignored.
+    CER are ALEPH ids and are ignored. A value is kept only when that recid's
+    970__d points at the host, which is the legacy redirect.
     """
     if not collection_query:
         _print_green(
@@ -249,6 +250,19 @@ def search_merges(collection_query):
             continue
         dest_recid = int(dest_recid)
         if src_recid == dest_recid:
+            continue
+        # Extra check: the merged-away record must itself redirect here.
+        dests = get_fieldvalues(src_recid, "970__d") or []
+        try:
+            pointed = int(str(dests[0]).strip()) if dests else None
+        except (TypeError, ValueError):
+            pointed = None
+        if pointed != dest_recid:
+            _print_green(
+                "Skipping {} -> {}: 970__d is {}.".format(
+                    src_recid, dest_recid, pointed
+                )
+            )
             continue
         redirect_map[src_recid] = dest_recid
 
