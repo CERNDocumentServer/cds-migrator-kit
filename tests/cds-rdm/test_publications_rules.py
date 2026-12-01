@@ -25,6 +25,7 @@ from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import
     meeting,
     organisation,
     resource_type,
+    translated_description,
     udc,
 )
 from cds_migrator_kit.transform.overdo import _count_901_values
@@ -1313,7 +1314,9 @@ class TestLicenseAndFundingFrom540:
         record = {"custom_fields": {}}
         with pytest.raises(UnexpectedValue):
             oa_level_from_license(record, "540__", {"f": "Collective"})
-        assert self._cf(record)["cern:oa_funding_model"] == {"id": "collective"}
+        assert self._cf(record)["cern:oa_funding_model"] == {
+            "id": "other-collective-models"
+        }
 
     def test_funding_model_cern_rp(self):
         record = {"custom_fields": {}}
@@ -1545,3 +1548,39 @@ class TestOrganisation901:
             ("906__", {"p": "Reviewer"}),
         ]
         assert _count_901_values(items) == 3
+
+
+class TestTranslatedDescription:
+    """Test translated_description (590) rule.
+
+    Unlike the IT rule, the heading/body formatting is only applied when
+    both subfields have content.
+    """
+
+    def test_a_and_b_formats_heading_and_body(self):
+        result = translated_description({}, "590__", {"a": "Titre", "b": "Résumé long"})
+        assert result == [
+            {
+                "description": "<h2>Titre</h2><p>Résumé long</p>",
+                "type": {"id": "other"},
+                "lang": {"id": "fra"},
+            }
+        ]
+
+    def test_html_comments_removed(self):
+        result = translated_description(
+            {}, "590__", {"a": "<!--HTML-->Titre", "b": "<!--HTML--> Résumé "}
+        )
+        assert result[0]["description"] == "<h2>Titre</h2><p>Résumé</p>"
+
+    def test_only_a_is_kept_unformatted(self):
+        result = translated_description({}, "590__", {"a": "Un long résumé"})
+        assert result[0]["description"] == "Un long résumé"
+
+    def test_empty_value_ignored(self):
+        with pytest.raises(IgnoreKey):
+            translated_description({}, "590__", {"a": "<!--HTML-->  "})
+
+    def test_only_b_is_kept_unformatted(self):
+        result = translated_description({}, "590__", {"b": "Un long résumé"})
+        assert result[0]["description"] == "Un long résumé"
