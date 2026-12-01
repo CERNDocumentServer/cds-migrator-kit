@@ -10,7 +10,7 @@
 
 ARG BUILD_PLATFORM=linux/amd64
 
-FROM --platform=${BUILD_PLATFORM} ghcr.io/inveniosoftware/invenio:debian-python3.14 AS builder
+FROM --platform=${BUILD_PLATFORM} registry.cern.ch/inveniosoftware/debian:3.14 AS builder
 
 # Additional libraries needed to build the Python dependencies.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -29,22 +29,33 @@ ENV INVENIO_INSTANCE_PATH=${WORKING_DIR}/var/instance
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# copy everything inside /src
-RUN mkdir -p ${WORKING_DIR}/src ${INVENIO_INSTANCE_PATH}
-COPY ./ ${WORKING_DIR}/src
-WORKDIR ${WORKING_DIR}/src
+# Python and uv configuration
+# The base image ships Python 3.14 and uv; pin uv to it so it never picks another interpreter.
+ENV UV_PYTHON=3.14 \
+    UV_CACHE_DIR=/opt/.cache/uv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_FROZEN=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=${WORKING_DIR}/src/.venv
 
-# Install all dependencies into a virtualenv, so that it can be copied as-is into
-# the final image.
-RUN python -m venv .venv
+RUN mkdir -p ${WORKING_DIR}/src ${INVENIO_INSTANCE_PATH}
+WORKDIR ${WORKING_DIR}/src
 ENV PATH=${WORKING_DIR}/src/.venv/bin:${PATH}
 
-RUN echo "Install app dependencies"
-RUN pip install --no-cache-dir "requests-kerberos==0.14.0"
-RUN pip install --no-cache-dir ."[all,rdm]"
-# XRootD
-RUN pip install --no-cache-dir invenio-xrootd
-# /XRootD
+# Install dependencies from the lock file. This layer is only invalidated when
+# uv.lock or pyproject.toml change. XRootD and Kerberos live in the `xrootd` extra.
+ARG BUILD_EXTRAS="--extra rdm --extra xrootd"
+RUN --mount=type=cache,target=/opt/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --no-dev --no-install-project --no-editable $BUILD_EXTRAS
+
+# copy everything inside /src
+COPY ./ ${WORKING_DIR}/src
+
+# Install the project itself
+RUN --mount=type=cache,target=/opt/.cache/uv \
+    uv sync --no-dev --no-editable $BUILD_EXTRAS
 
 # The instance must be group-writable, since the container can run under an arbitrary
 # UID in GID 0. Done here rather than in the final image, where a recursive chown would

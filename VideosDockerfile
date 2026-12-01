@@ -8,7 +8,7 @@
 # bootstrap script located in ./scripts/bootstrap.
 
 ARG BUILD_PLATFORM=linux/amd64
-FROM --platform=${BUILD_PLATFORM} ghcr.io/inveniosoftware/invenio:debian-python3.14
+FROM --platform=${BUILD_PLATFORM} registry.cern.ch/inveniosoftware/debian:3.14
 
 # python-ldap has no wheel and is built against OpenLDAP. XRootD comes with
 # its wheel, which bundles the client libraries and the Kerberos plugin.
@@ -39,23 +39,31 @@ ENV INVENIO_INSTANCE_PATH=${WORKING_DIR}/var/instance
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# copy everything inside /src
-RUN mkdir -p ${WORKING_DIR}/src
-COPY ./ ${WORKING_DIR}/src
-WORKDIR ${WORKING_DIR}/src
+ENV UV_PYTHON=3.14 \
+    UV_CACHE_DIR=/opt/.cache/uv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_FROZEN=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=${WORKING_DIR}/src/.venv
 
-RUN python -m venv .venv
+RUN mkdir -p ${WORKING_DIR}/src
+WORKDIR ${WORKING_DIR}/src
 ENV PATH=${WORKING_DIR}/src/.venv/bin:${PATH}
 
-# install all dependencies
-RUN echo "Install app dependencies"
-RUN pip install "requests-kerberos==0.14.0"
-# fs (needed by xrootdpyfs) still imports pkg_resources, removed in setuptools 82
-RUN pip install "setuptools<82"
-RUN pip install ."[all,videos]"
-# XRootD
-RUN pip install "invenio-xrootd>=3.1.0,<4.0.0"
-# /XRootD
+# Install dependencies from the lock file (XRootD, Kerberos and the setuptools<82 pin
+# needed by fs are part of the `xrootd` / `videos` extras).
+ARG BUILD_EXTRAS="--extra videos --extra xrootd"
+RUN --mount=type=cache,target=/opt/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --no-dev --no-install-project --no-editable $BUILD_EXTRAS
+
+# copy everything inside /src
+COPY ./ ${WORKING_DIR}/src
+
+# Install the project itself
+RUN --mount=type=cache,target=/opt/.cache/uv \
+    uv sync --no-dev --no-editable $BUILD_EXTRAS
 
 # OpenShift runs with an arbitrary UID in GID 0
 RUN chown -R invenio:0 ${WORKING_DIR} && \

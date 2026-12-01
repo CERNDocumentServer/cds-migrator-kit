@@ -16,7 +16,7 @@ To install the package without RDM or videos, run:
 
 .. code-block:: bash
 
-    pip install .
+    uv pip install .
 
 Installation for RDM
 ----------------------
@@ -24,7 +24,7 @@ To install the package with RDM, run:
 
 .. code-block:: bash
 
-    pip install -e ".[rdm]"
+    uv pip install -e ".[rdm]"
 
 To see available RDM commands, run:
 
@@ -38,7 +38,7 @@ To install the package with cds-videos, run:
 
 .. code-block:: bash
 
-    pip install ".[videos]"
+    uv pip install ".[videos]"
 
 To see available videos commands, run:
 
@@ -55,7 +55,7 @@ Install rdm and test dependencies:
 
 .. code-block:: bash
 
-    pip install -e ".[rdm,tests]"
+    uv pip install -e ".[rdm,tests]"
 
 
 Run the rdm tests:
@@ -70,7 +70,7 @@ Install videos and test dependencies:
 
 .. code-block:: bash
 
-    pip install ".[videos,tests]"
+    uv pip install ".[videos,tests]"
 
 Run the video tests:
 

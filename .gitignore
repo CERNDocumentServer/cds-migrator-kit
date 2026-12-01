@@ -77,3 +77,4 @@ snapshots/
 # Only the rdm-data folder itself is kept, through its .gitkeep
 migration_cli/rdm-data/*
 !migration_cli/rdm-data/.gitkeep
+.venv/
