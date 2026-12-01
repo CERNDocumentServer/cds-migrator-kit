@@ -10,6 +10,13 @@
 Installation
 ============
 
+``uv pip`` needs a virtual environment, so create and activate one first:
+
+.. code-block:: bash
+
+    uv venv
+    source .venv/bin/activate
+
 Default Installation (without RDM or Videos)
 ---------------------------------------------
 To install the package without RDM or videos, run:
