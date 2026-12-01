@@ -29,9 +29,10 @@ outfilepath = "CERNBulletinJournals_migrated.csv"
 
 def migrate_bull_issues():
     migrated = load_migrated_issues()
-    with open(filepath, mode="r", newline="", encoding="utf-8") as infile, open(
-        outfilepath, mode="a", newline="", encoding="utf-8"
-    ) as outfile:
+    with (
+        open(filepath, mode="r", newline="", encoding="utf-8") as infile,
+        open(outfilepath, mode="a", newline="", encoding="utf-8") as outfile,
+    ):
         reader = csv.reader(infile)
         writer = csv.writer(outfile)
         for row in reader:
