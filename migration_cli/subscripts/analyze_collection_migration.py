@@ -1,15 +1,20 @@
 """Analyze a CDS collection before migration.
 
 Finds duplicate records (same title, description, and file checksums),
-981__a merges, and checks for CERN-EP report numbers duplicates.
+981__a merges, and report numbers shared with other CDS records.
 
 Steps:
     1. Connect to the CDS-legacy migration node
     2. Run this script with --collection-name and --collection-q.
     3. Duplicate recids and 981__a merges are written to
            <output dir>/duplicated_pids.json
-    4. EP report numbers shared with other CDS records are written to
-           <output dir>/ep_report_number_dups.json
+    4. Report numbers are looked up with an exact match across all of CDS
+       (deleted records ignored), for review only:
+           <output dir>/ep_report_number_dups.json      CERN-EP numbers shared
+                                                        with any other record
+           <output dir>/report_number_cross_dups.json   numbers shared with
+                                                        records outside the
+                                                        collection
 
 <output dir> is --output-dir: the collection working directory on EOS, the one
 with its migration_conf.yaml (`collection_migration.py prepare` passes it).
@@ -28,6 +33,7 @@ import argparse
 import json
 import os
 import re
+from collections import defaultdict
 
 from invenio.dbquery import run_sql
 from invenio.search_engine import get_fieldvalues, record_exists, search_pattern
@@ -37,16 +43,9 @@ from invenio.search_engine import get_fieldvalues, record_exists, search_pattern
 ########################################################
 
 EP_RE = re.compile(r"^(?:CERN-EP|CERN-PH-EP|CERN-PPE|CERN-TH-EP)-\d{2}(?:\d{2})?-\d+$")
-RN_TAGS = (
-    "037__a",
-    "037__9",
-    "084__a",
-    "088__a",
-    "088__9",
-    "9031_b",
-    "909C0r",
-)
-SEARCH_FIELDS = ("reportnumber", "037", "084", "088", "9031_", "909C0r")
+# 037__9 (source, e.g. "arXiv") and 084__a (PACS codes) are not identifiers
+RN_TAGS = ("037__a", "088__a", "088__9", "9031_b", "909C0r")
+SQL_CHUNK = 1000
 
 
 def _print_green(msg):
@@ -256,45 +255,82 @@ def search_merges(collection_query):
 
 
 ########################################################
-# EP report number duplicates
+# Report numbers shared with other records
 ########################################################
 
 
-def ep_numbers_for(recid):
-    found = set()
-    for tag in RN_TAGS:
-        for val in get_fieldvalues(recid, tag) or []:
-            val = (val or "").strip()
-            if EP_RE.match(val):
-                found.add(val)
-    return found
+def _chunks(seq):
+    seq = list(seq)
+    for i in range(0, len(seq), SQL_CHUNK):
+        yield seq[i : i + SQL_CHUNK]
 
 
-def recids_with(report_number):
-    """Find every CDS record with this report number (not limited to the collection)."""
-    quoted = '"{}"'.format(report_number.replace('"', ""))
-    # Build the query, example: 037:"reportnumber" or 084:"" or 088:"" or 9031_:""
-    recids = set(
-        _search_recids(
-            " or ".join("{}:{}".format(field, quoted) for field in SEARCH_FIELDS)
-        )
-    )
-    return recids
+def _rn_rows(column, values):
+    """(recid, value) of the RN_TAGS fields where `column` is one of `values`."""
+    for prefix in sorted(set(tag[:2] for tag in RN_TAGS)):
+        table = "bib{}x".format(prefix)
+        tags = tuple(tag for tag in RN_TAGS if tag.startswith(prefix))
+        for chunk in _chunks(values):
+            rows = run_sql(
+                "SELECT r.id_bibrec, b.value FROM {t} b "
+                "JOIN bibrec_{t} r ON r.id_bibxxx = b.id "
+                "WHERE b.tag IN ({tags}) AND {column} IN ({values})".format(
+                    t=table,
+                    column=column,
+                    tags=",".join(["%s"] * len(tags)),
+                    values=",".join(["%s"] * len(chunk)),
+                ),
+                tags + tuple(chunk),
+                run_on_slave=True,
+            )
+            for recid, value in rows:
+                if value and value.strip():
+                    yield int(recid), value
 
 
-def search_ep_report_number_dups(collection_query):
-    """Return {ep_report_number: [recids]} for EP numbers found in the collection.
+def search_report_number_dups(collection_query):
+    """{report_number: (recids in collection, recids outside)} of shared numbers.
 
-    The collection query only chooses which records to read ep reportnumbers from.
-    For each ep report number, recids_with() searches all of CDS.
+    Every report number of the collection records is looked up with an exact
+    match across all of CDS. Deleted records are ignored.
     """
-    ep_map = {}
-    for recid in _search_recids(collection_query):
-        for rn in ep_numbers_for(recid):
-            if rn not in ep_map:
-                ep_map[rn] = recids_with(rn)
-            ep_map[rn].add(recid)
-    return {rn: sorted(recids) for rn, recids in ep_map.items()}
+    deleted = set(search_pattern(p="980:DELETED"))
+    collection = set(_search_recids(collection_query)) - deleted
+    raw_values, inside = set(), defaultdict(set)
+    for recid, value in _rn_rows("r.id_bibrec", collection):
+        raw_values.add(value)
+        inside[value.strip()].add(recid)
+    everywhere = defaultdict(set)
+    for recid, value in _rn_rows("b.value", raw_values):
+        everywhere[value.strip()].add(recid)
+
+    shared = {}
+    for rn, recids in inside.items():
+        outside = everywhere[rn] - collection - deleted
+        if outside or len(recids) > 1:
+            shared[rn] = (recids, outside)
+    return shared
+
+
+def _describe(recid):
+    """Short info to review a record by hand."""
+    dates = " ".join(
+        get_fieldvalues(recid, "269__c")
+        + get_fieldvalues(recid, "260__c")
+    )
+    year = re.search(r"(?:1[89]|20)\d{2}", dates)
+    return {
+        "recid": recid,
+        "collections": sorted(set(get_fieldvalues(recid, "980__a"))),
+        "title": (get_fieldvalues(recid, "245__a") or [""])[0],
+        "year": year.group(0) if year else None,
+    }
+
+
+def _dump(data, path):
+    with open(path, "w") as fp:
+        json.dump(data, fp, indent=2, sort_keys=True)
+    _print_green("Wrote {} entries to {}".format(len(data), path))
 
 
 def parse_args():
@@ -351,13 +387,27 @@ def main():
     _print_green("Wrote {} duplicates to {}".format(len(redirect_map), redirect_path))
 
     _print_green("--------------------------------")
-    _print_green("Searching for EP report number duplicates...")
-    ep_map = search_ep_report_number_dups(collection_q)
-    dups = {rn: recids for rn, recids in ep_map.items() if len(recids) > 1}
-    out_path = "{}/ep_report_number_dups.json".format(json_dump_dir)
-    with open(out_path, "w") as f:
-        json.dump(dups, f, indent=2, sort_keys=True)
-    _print_green("Wrote {} duplicates to {}".format(len(dups), out_path))
+    _print_green("Searching for report numbers shared with other records...")
+    shared = search_report_number_dups(collection_q)
+    _dump(
+        {
+            rn: sorted(inside | outside)
+            for rn, (inside, outside) in shared.items()
+            if EP_RE.match(rn)
+        },
+        os.path.join(json_dump_dir, "ep_report_number_dups.json"),
+    )
+    _dump(
+        {
+            rn: {
+                "in_collection": [_describe(r) for r in sorted(inside)],
+                "outside_collection": [_describe(r) for r in sorted(outside)],
+            }
+            for rn, (inside, outside) in shared.items()
+            if outside
+        },
+        os.path.join(json_dump_dir, "report_number_cross_dups.json"),
+    )
 
 
 if __name__ == "__main__":
