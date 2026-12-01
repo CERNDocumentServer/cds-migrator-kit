@@ -17,7 +17,7 @@ with --env. Other roots (e.g. local folders) are given with --root.
 The scripts are those of the cds-migrator-kit checkout on the legacy host
 (/opt/cds-migrator-kit/migration_cli): this one calls the helpers in subscripts/
 (analyze_collection_migration.py, copy_collection_files.py,
-export_collection_comments.py, find_cross_collection_duplicates.py).
+export_collection_comments.py).
 See docs in migration_cli/migrating-a-collection.md.
 
     kinit cdsrdmeosdev            # an identity that can write to the EOS folder
@@ -70,9 +70,6 @@ EOS_ROOT = "/eos/media/cds/cds-rdm/{env}/migration"
 ENV_FOLDERS = {"production": "prod"}
 EOS_ROOT_RE = re.compile(r"^(/eos/media/cds/cds-rdm/([^/]+)/migration)(/|$)")
 ANALYZE_SCRIPT = os.path.join(SUBSCRIPTS_DIR, "analyze_collection_migration.py")
-CROSS_DUPS_SCRIPT = os.path.join(
-    SUBSCRIPTS_DIR, "find_cross_collection_duplicates.py"
-)
 DUPLICATES_FILENAME = "duplicated_pids.json"
 LEGACY_FILES_ROOT = "/opt/cdsweb/var/data/files/"
 
@@ -482,8 +479,8 @@ def cmd_prepare(ctx, args):
         ]
     ctx.ensure_dirs()
 
-    # the analysis writes duplicated_pids.json and ep_report_number_dups.json
-    # in the working directory of the collection
+    # the analysis writes duplicated_pids.json, ep_report_number_dups.json and
+    # report_number_cross_dups.json in the working directory of the collection
     command = [
         args.python,
         args.analyze_script,
@@ -496,28 +493,9 @@ def cmd_prepare(ctx, args):
     print("Running: {}".format(" ".join(command)))
     subprocess.check_call(command)
 
-    # find report numbers shared with records outside the collection,
-    # written to report_number_cross_dups.json for curator review
-    cross_dups_queries = [
-        "{} {}".format(query.strip(), DUMP_EXCLUSIONS)
-        for query in query_texts(conf)
-    ]
-    cross_dups_command = [args.python, args.cross_dups_script]
-    for query in cross_dups_queries:
-        cross_dups_command += ["--collection-q", query]
-    cross_dups_command += ["--output-dir", ctx.base, "--verbose"]
-    if args.soft_title_match:
-        cross_dups_command.append("--soft-title-match")
-    print("Running: {}".format(" ".join(cross_dups_command)))
-    subprocess.check_call(cross_dups_command)
-
-    review_files = ["ep_report_number_dups.json", "report_number_cross_dups.json"]
-    if args.soft_title_match:
-        review_files.append("soft_title_cross_dups.json")
     print(
-        "Review {}, then continue on the migration pod.".format(
-            ", ".join(review_files)
-        )
+        "Review ep_report_number_dups.json and report_number_cross_dups.json, "
+        "then continue on the migration pod."
     )
 
 
@@ -592,12 +570,6 @@ def build_parser():
         "--python", default="python2", help="interpreter of the analysis"
     )
     prepare.add_argument("--analyze-script", default=ANALYZE_SCRIPT)
-    prepare.add_argument("--cross-dups-script", default=CROSS_DUPS_SCRIPT)
-    prepare.add_argument(
-        "--soft-title-match",
-        action="store_true",
-        help="also run fuzzy soft title matching across all of CDS (off by default, slow)",
-    )
     prepare.set_defaults(func=cmd_prepare, needs_conf=True)
     return parser
 
