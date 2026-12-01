@@ -921,3 +921,29 @@ def contact_person(self, key, value):
         }
 
     raise IgnoreKey("contributors")
+
+
+@model.over("additional_descriptions", "(^590__)")
+@for_each_value
+def translated_description(self, key, value):
+    """Translates translated description."""
+    description_text = value.get("a", "")
+    description_text_b = value.get("b", "")
+    description_text = description_text.replace("<!--HTML-->", "").strip()
+    description_text_b = description_text_b.replace("<!--HTML-->", "").strip()
+
+    if description_text and description_text_b:
+        # If both a and b have some text, then a is a heading and b is the body.
+        description_text = f"<h2>{description_text}</h2><p>{description_text_b}</p>"
+    # Fall back to b on its own, so a 590 without a is not silently dropped.
+    description_text = description_text or description_text_b
+    if description_text:
+        _additional_description = {
+            "description": description_text,
+            "type": {
+                "id": "other",
+            },
+            "lang": {"id": "fra"},
+        }
+        return _additional_description
+    raise IgnoreKey("additional_descriptions")
