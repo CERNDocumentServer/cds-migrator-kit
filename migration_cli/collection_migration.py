@@ -20,7 +20,7 @@ The scripts are those of the cds-migrator-kit checkout on the legacy host
 export_collection_comments.py).
 See docs in migration_cli/migrating-a-collection.md.
 
-    kinit cdsrdmeosdev            # an identity that can write to the EOS folder
+    kinit <account>               # an identity that can write to the EOS folder
     cd /eos/media/cds/cds-rdm/dev/migration      # or pass --env dev
     S=/opt/cds-migrator-kit/migration_cli
 

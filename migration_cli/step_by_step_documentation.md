@@ -29,7 +29,7 @@ cd /tmp/current-collection-dump
 inveniomigrator dump records -q '037__:CERN-STUDENTS-Note-* -980:DELETED' --file-prefix summer-studends-notes --latest-only --chunk-size=1000
 
 cd /eos/media/cds/cds-rdm/dev/migration/summer-student-notes/dump
-kinit cdsrdmeosdev
+kinit <account>
 cp /tmp/current-collection-dump/* .
 
 

@@ -80,7 +80,7 @@ Merge it and pull the latest master on `cds-migration-01` (`/opt/cds-migrator-ki
 The scripts are read from the cds-migrator-kit checkout on the machine, `/opt/cds-migrator-kit/migration_cli` (make sure it is up to date). Use an identity that can write to the EOS migration folder, and run from the migration folder of the environment (the environment is read from the current directory), or pass `--env <TODO env>`.
 
 ```shell
-kinit cdsrdmeos<TODO env>
+kinit <account>
 cd /eos/media/cds/cds-rdm/<TODO env>/migration
 S=/opt/cds-migrator-kit/migration_cli
 
