@@ -46,17 +46,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: setup.cfg
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
 
       - name: Install dependencies
         run: |
-          pip install ".[$EXTRAS]"
-          pip freeze
+          uv sync --frozen $(echo "$EXTRAS" | sed 's/\([^,]*\)/--extra \1/g; s/,/ /g')
+          uv pip freeze
           docker --version
           docker compose --version
 
@@ -85,21 +85,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: setup.cfg
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
 
       - name: Install dependencies
         run: |
-          pip install -U pip setuptools wheel
-          pip install uritemplate
-          pip install "pytest-cov<4.0.0"
-          pip install "setuptools<82"
-          pip install ".[$EXTRAS]"
-          pip freeze
+          uv sync --frozen $(echo "$EXTRAS" | sed 's/\([^,]*\)/--extra \1/g; s/,/ /g')
+          uv pip install uritemplate "pytest-cov<4.0.0" "setuptools<82"
+          uv pip freeze
           docker --version
           docker compose --version
 
