@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cds-migrator-kit"
 dynamic = ["version"]
-requires-python = ">=3.9"
+requires-python = ">=3.14"
 dependencies = [
     "cds-dojson @ git+https://github.com/CERNDocumentServer/cds-dojson@master",
     "invenio-rdm-migrator @ git+https://github.com/CERNDocumentServer/invenio-rdm-migrator@master",
@@ -42,7 +42,7 @@ rdm = [
 videos = [
     "marshmallow<4.0",
     # cds-videos requires Python>=3.14
-    "cds @ git+https://github.com/CERNDocumentServer/cds-videos@main ; python_version >= '3.14'",
+    "cds @ git+https://github.com/CERNDocumentServer/cds-videos@main",
     "srt-to-vtt==1.0.0",
     # fs (needed by xrootdpyfs) still imports pkg_resources, removed in setuptools 82
     "setuptools<82",
@@ -52,7 +52,7 @@ xrootd = [
     "requests-kerberos==0.14.0",
     "xrootd",
 ]
-# Pin formatters so Python 3.9 and 3.14 CI install the same major versions.
+# Pin formatters so CI installs the same major versions.
 # black>=26 and isort>=7 require Python>=3.10 and change formatting rules.
 tests = [
     "pytest-black>=0.3.0",
