@@ -375,9 +375,10 @@ def test_process_downloads_passes_file_ids_to_search():
         f["legacy_file_id"] for v in REC_WITH_FILES["versions"] for f in v["files"]
     ]
 
-    with patch("cds_migrator_kit.rdm.stats.load.os_search") as mock_search, patch(
-        "cds_migrator_kit.rdm.stats.load.os_scroll"
-    ) as mock_scroll:
+    with (
+        patch("cds_migrator_kit.rdm.stats.load.os_search") as mock_search,
+        patch("cds_migrator_kit.rdm.stats.load.os_scroll") as mock_scroll,
+    ):
 
         mock_search.return_value = {
             "_scroll_id": "sid1",
@@ -397,9 +398,10 @@ def test_process_downloads_passes_file_ids_to_search():
 def test_process_pageviews_passes_no_file_ids_to_search():
     load = _make_load()
 
-    with patch("cds_migrator_kit.rdm.stats.load.os_search") as mock_search, patch(
-        "cds_migrator_kit.rdm.stats.load.os_scroll"
-    ) as mock_scroll:
+    with (
+        patch("cds_migrator_kit.rdm.stats.load.os_search") as mock_search,
+        patch("cds_migrator_kit.rdm.stats.load.os_scroll") as mock_scroll,
+    ):
 
         mock_search.return_value = {
             "_scroll_id": "sid1",
@@ -422,9 +424,10 @@ def test_validate_downloads_uses_file_ids_in_legacy_count():
         f["legacy_file_id"] for v in REC_WITH_FILES["versions"] for f in v["files"]
     ]
 
-    with patch("cds_migrator_kit.rdm.stats.load.os_count") as mock_count, patch(
-        "cds_migrator_kit.rdm.stats.load.generate_query"
-    ) as mock_query:
+    with (
+        patch("cds_migrator_kit.rdm.stats.load.os_count") as mock_count,
+        patch("cds_migrator_kit.rdm.stats.load.generate_query") as mock_query,
+    ):
 
         mock_count.return_value = {"count": 5}
         mock_query.return_value = {}
@@ -442,9 +445,10 @@ def test_validate_downloads_uses_file_ids_in_legacy_count():
 def test_validate_pageviews_passes_no_file_ids():
     load = _make_load()
 
-    with patch("cds_migrator_kit.rdm.stats.load.os_count") as mock_count, patch(
-        "cds_migrator_kit.rdm.stats.load.generate_query"
-    ) as mock_query:
+    with (
+        patch("cds_migrator_kit.rdm.stats.load.os_count") as mock_count,
+        patch("cds_migrator_kit.rdm.stats.load.generate_query") as mock_query,
+    ):
 
         mock_count.return_value = {"count": 3}
         mock_query.return_value = {}

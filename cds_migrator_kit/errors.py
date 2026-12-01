@@ -24,7 +24,7 @@ class CDSMigrationException(Exception):
         exc=None,
         priority=None,
         *args,
-        **kwargs
+        **kwargs,
     ):
         """Constructor."""
         self.subfield = subfield
