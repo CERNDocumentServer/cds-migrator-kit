@@ -14,6 +14,7 @@ from cds_migrator_kit.errors import ManualImportRequired, UnexpectedValue
 from cds_migrator_kit.rdm.records.transform.xml_processing.rules.base import (
     _pids,
     custom_fields_693,
+    identifiers,
     imprint_info,
     normalize,
     note,
@@ -22,6 +23,45 @@ from cds_migrator_kit.rdm.records.transform.xml_processing.rules.base import (
     related_identifiers,
     urls,
 )
+from cds_migrator_kit.rdm.records.transform.xml_processing.rules.isolde import (
+    identifiers as isolde_identifiers,
+)
+
+
+class TestObsolete035Schemes:
+    """035__9 values that no longer mean anything are dropped."""
+
+    @pytest.mark.parametrize(
+        "scheme",
+        ["CERN ISOLDE", "CMSCMS", "PRSPRS", "SLACCONF", "NSR"],
+    )
+    def test_obsolete_scheme_is_ignored(self, scheme):
+        """The base identifiers rule drops the obsolete 035__9 scheme."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            identifiers(record, "035__", {"a": "12345", "9": scheme})
+        assert "related_identifiers" not in record
+        assert "identifiers" not in record
+
+    def test_isolde_keeps_cern_isolde_as_related_identifier(self):
+        """ISOLDE stores 035__9 CERN ISOLDE; the base drop list does not apply."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            isolde_identifiers(record, "035__", {"a": "99", "9": "CERN ISOLDE"})
+        assert record["related_identifiers"] == [
+            {
+                "identifier": "ISOLDE:99",
+                "scheme": "other",
+                "relation_type": {"id": "references"},
+            }
+        ]
+
+    def test_isolde_still_drops_other_obsolete_035_schemes(self):
+        """ISOLDE delegates CMSCMS and the other obsolete schemes to the base rule."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            isolde_identifiers(record, "035__", {"a": "99", "9": "CMSCMS"})
+        assert "related_identifiers" not in record
 
 
 class TestRecid:
@@ -175,6 +215,46 @@ class TestCustomFields693:
         assert "ISOLDE" in record["custom_fields"]["cern:facilities"]
         assert "Study1" in record["custom_fields"]["cern:studies"]
         assert "Proton" in record["custom_fields"]["cern:beams"]
+
+    @pytest.mark.parametrize("subfield", ["e", "a", "p", "s", "b", "f"])
+    def test_cern_isolde_is_moved_to_facilities(self, subfield):
+        """CERN ISOLDE is stored as a facility from any 693 subfield."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            custom_fields_693(record, "693__", {subfield: "CERN ISOLDE"})
+        assert record["custom_fields"] == {
+            "cern:experiments": [],
+            "cern:accelerators": [],
+            "cern:projects": [],
+            "cern:facilities": ["CERN ISOLDE"],
+            "cern:studies": [],
+            "cern:beams": [],
+        }
+
+    def test_cern_isolde_keeps_sibling_693_values(self):
+        """Only values on the facilities list move; other 693 values stay put."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            custom_fields_693(
+                record,
+                "693__",
+                {
+                    "e": ["ATLAS", "cern isolde", "IS01"],
+                    "a": "CERN LHC",
+                    "p": "HL-LHC",
+                    "f": "HiRadMat",
+                    "s": "Physics Study",
+                    "b": "Proton",
+                },
+            )
+        assert record["custom_fields"] == {
+            "cern:experiments": ["ATLAS"],
+            "cern:accelerators": ["CERN LHC"],
+            "cern:projects": ["HL-LHC"],
+            "cern:facilities": ["CERN ISOLDE", "HiRadMat"],
+            "cern:studies": ["IS01", "Physics Study"],
+            "cern:beams": ["Proton"],
+        }
 
 
 class TestNormalize:
