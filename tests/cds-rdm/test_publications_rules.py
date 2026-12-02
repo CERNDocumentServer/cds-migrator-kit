@@ -1638,3 +1638,42 @@ class TestRelatedIdentifiers962:
         assert exc.value.subfield == "b"
         assert exc.value.value == comment
         assert "only the CDS record id" in exc.value.message
+
+
+class TestFunding536:
+    """Test the funder of the funding rule (536__)."""
+
+    @staticmethod
+    def _funding(value):
+        from dojson.errors import IgnoreKey
+
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
+            funding,
+        )
+
+        record = {}
+        with pytest.raises(IgnoreKey):
+            funding(record, "536__", value)
+        return record["funding"]
+
+    def test_default_funder_is_the_european_commission(self):
+        """A programme without a ROR is a European Commission award."""
+        assert self._funding({"a": "FP7", "f": "EUCARD", "c": "227579"}) == [
+            {"award": {"id": "00k4n6c32::227579"}, "funder": {"id": "00k4n6c32"}}
+        ]
+
+    def test_other_funder_with_ror_is_custom(self):
+        """A funder with a ROR other than the EC is stored as a custom entry."""
+        value = {
+            "a": "Partnership for Advanced Computing in Europe, https://ror.org/038j4hz26",
+            "c": "2021240051",
+        }
+        assert self._funding(value) == [
+            {
+                "funder": {"name": "Partnership for Advanced Computing in Europe"},
+                "award": {
+                    "title": {"en": "Partnership for Advanced Computing in Europe"},
+                    "number": "2021240051",
+                },
+            }
+        ]
