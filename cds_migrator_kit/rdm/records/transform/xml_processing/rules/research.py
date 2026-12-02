@@ -184,6 +184,32 @@ def abbreviation(self, key, value):
 EC_FUNDER_IDENTIFIERS = {"00k4n6c32", "10.13039/501100000780"}
 
 
+_award_ids = None
+
+
+def existing_award_ids():
+    """The ids of the awards vocabulary of the instance (cached).
+
+    Returns None when it cannot be read (no database): the awards are then not
+    validated.
+    """
+    global _award_ids
+    if _award_ids is None:
+        from flask import has_app_context
+        from invenio_db import db
+        from sqlalchemy import text
+
+        if not has_app_context():
+            return None
+        try:
+            rows = db.session.execute(text("select pid from award_metadata")).fetchall()
+        except Exception:
+            db.session.rollback()
+            return None
+        _award_ids = {row[0] for row in rows} or None
+    return _award_ids
+
+
 @model.over("funding", "(^536__)")
 def funding(self, key, value):
     """Translates funding information."""
@@ -255,6 +281,22 @@ def funding(self, key, value):
                 "award": {"id": f"00k4n6c32::{_grant_number}"},
                 "funder": {"id": "00k4n6c32"},
             }
+            known_awards = existing_award_ids()
+            if known_awards is not None and award["award"]["id"] not in known_awards:
+                # without this the record would fail at the load stage
+                raise UnexpectedValue(
+                    message=(
+                        f"Funding '{programme}' with the grant number "
+                        f"'{value.get('c')}' is not in the CDS awards (it is read "
+                        "as a European Commission award). Please consider whether "
+                        "adding this funder/award makes sense in the CERN context, "
+                        "or whether it should be added as a custom (one-off) value "
+                        "for this record only."
+                    ),
+                    field=key,
+                    subfield="c",
+                    value=value,
+                )
         if award not in awards:
             awards.append(award)
         self["funding"] = awards
