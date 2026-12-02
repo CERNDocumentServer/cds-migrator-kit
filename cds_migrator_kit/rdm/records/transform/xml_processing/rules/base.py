@@ -1105,6 +1105,10 @@ def related_identifiers_787(self, key, value):
             "relation_type": {"id": "references"},
             "resource_type": {"id": "video"},
         },
+        "book chapter": {
+            "relation_type": {"id": "references"},
+            "resource_type": {"id": "publication-section"},
+        },
         "dataset": {
             "relation_type": {"id": "documents"},
             "resource_type": {"id": "dataset"},
