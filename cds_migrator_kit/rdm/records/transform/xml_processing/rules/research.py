@@ -180,6 +180,10 @@ def abbreviation(self, key, value):
     }
 
 
+# the ROR and the funder DOI of the European Commission
+EC_FUNDER_IDENTIFIERS = {"00k4n6c32", "10.13039/501100000780"}
+
+
 @model.over("funding", "(^536__)")
 def funding(self, key, value):
     """Translates funding information."""
@@ -205,14 +209,21 @@ def funding(self, key, value):
                 "Multiple grant numbers must be in separate tag", field=key, value=value
             )
         # the funder is the European Commission unless 536__a names another one
-        # with its ROR, e.g. "Partnership for Advanced Computing in Europe,
-        # https://ror.org/038j4hz26". Such a funder is not in our vocabulary, so
-        # it is stored as a custom funding entry (values given directly).
-        ror = re.search(r"ror\.org/([0-9a-z]{9})\b", programme or "", re.IGNORECASE)
-        if ror and ror.group(1).lower() != "00k4n6c32":
-            funder_name = re.sub(
-                r"[,\s]*https?://\S*ror\.org/\S+", "", programme, flags=re.IGNORECASE
-            ).strip(" ,")
+        # by a link to its ROR or its funder DOI, e.g. "Partnership for Advanced
+        # Computing in Europe, https://ror.org/038j4hz26" or "Schweizerischer
+        # Nationalfonds ..., http://dx.doi.org/10.13039/501100001711". Such a
+        # funder is not in our vocabulary, so it is stored as a custom funding
+        # entry (values given directly).
+        funder_link = re.search(
+            r"[,\s]*https?://\S*?(?:ror\.org/([0-9a-z]{9})|(10\.13039/\d+))\S*",
+            programme or "",
+            re.IGNORECASE,
+        )
+        funder_identifier = (
+            funder_link and (funder_link.group(1) or funder_link.group(2)).lower()
+        )
+        if funder_identifier and funder_identifier not in EC_FUNDER_IDENTIFIERS:
+            funder_name = (programme[: funder_link.start()]).strip(" ,")
             award = {
                 "funder": {"name": funder_name},
                 "award": {
