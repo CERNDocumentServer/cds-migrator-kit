@@ -554,7 +554,7 @@ AUDIT_LOGS_ENABLED = False
 # ===========================
 # ATTENTION: please don't modify this local value - the community is created
 # via cds-rdm fixtures with this id - if you have another ID locally
-# change it in your local db
+# change it in your local db to align with this value
 CDS_CERN_SCIENTIFIC_COMMUNITY_ID = "c2c46ab3-5fb4-4d86-83c6-5d9dc8392d6f"
 """The id of the CERN Scientific community.
 
