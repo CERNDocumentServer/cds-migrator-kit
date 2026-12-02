@@ -806,6 +806,31 @@ class TestJournal:
         assert result["journal:journal"]["pages"] == "10-12"
         assert erratum.not_accessed_keys.isdisjoint({"p", "n", "v", "c", "m"})
 
+    def test_773_y_repeated_identical_is_reduced(self):
+        """The same year given twice (record 1605357) is taken once."""
+        result = journal(
+            {},
+            "773__",
+            {"p": "Phys. Lett. B", "v": "728", "y": ("2014", "2014")},
+        )
+        assert result["journal:journal"]["title"] == "Phys. Lett. B"
+
+    def test_773_y_repeated_identical_in_parsed_field(self):
+        """The parsed (read-only) field of record 1605357 is handled."""
+        from cds_dojson.utils import MementoDict
+
+        field = MementoDict(
+            [("p", "Phys. Lett. B"), ("v", "728"), ("y", "2014"), ("y", "2014")]
+        )
+        result = journal({}, "773__", field)
+        assert result["journal:journal"]["title"] == "Phys. Lett. B"
+        assert field.not_accessed_keys.isdisjoint({"p", "v", "y"})
+
+    def test_773_y_repeated_different_flagged_clearly(self):
+        """Different years in one 773 are flagged with a readable message."""
+        with pytest.raises(UnexpectedValue, match="year is given more than once"):
+            journal({}, "773__", {"p": "Phys. Lett. B", "y": ("2013", "2014")})
+
     def test_773_c_repeated_raises_for_curation(self):
         """A repeated 773__c (a tuple) is ambiguous and flagged for curation.
 
