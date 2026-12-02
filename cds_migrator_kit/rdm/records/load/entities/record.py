@@ -25,6 +25,7 @@ from psycopg2.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 
 from cds_migrator_kit.errors import ManualImportRequired
+from cds_migrator_kit.rdm.records.load.messages import load_error_message
 from cds_migrator_kit.rdm.records.transform.config import CORRECTION_MATERIAL_TERMS
 from cds_migrator_kit.rdm.records.transform.entities.parent import RecordParent
 from cds_migrator_kit.rdm.records.transform.entities.record import RecordEntry
@@ -338,7 +339,7 @@ class RecordLoad:
             except (UniqueViolation, IntegrityError) as e:
                 raise ManualImportRequired(message=str(e))
             except Exception as e:
-                raise ManualImportRequired(message=str(e))
+                raise ManualImportRequired(message=load_error_message(e))
             if draft.errors:
                 raise ManualImportRequired(
                     message=self._format_validation_errors(draft.errors),

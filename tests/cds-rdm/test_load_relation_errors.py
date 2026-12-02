@@ -33,3 +33,13 @@ def test_unknown_value_asks_curators_to_decide():
 def test_other_messages_are_kept():
     """Messages that are not about a value are not changed."""
     assert message("Invalid field value.") == "Invalid field value."
+
+
+def test_load_error_message_of_the_stage():
+    """Errors of the create step get the same message, other errors are kept."""
+    from cds_migrator_kit.rdm.records.load.messages import load_error_message
+
+    assert "one-off" in load_error_message(
+        InvalidRelationValue("Invalid value 00k4n6c32::185723.")
+    )
+    assert load_error_message(ValueError("boom")) == "boom"
