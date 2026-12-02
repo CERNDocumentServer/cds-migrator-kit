@@ -614,6 +614,28 @@ class TestRelatedIdentifiers787:
             }
         ]
 
+    def test_book_chapter_references_a_book_chapter(self):
+        """A 7870_i 'Book Chapter' relation (record 343952) is mapped."""
+        result = related_identifiers_787(
+            {},
+            "7870_",
+            [
+                {
+                    "i": "Book Chapter",
+                    "r": "Multiscale Methods in Quantum Mechanics, pp 69-81",
+                    "w": "2932508",
+                }
+            ],
+        )
+        assert result == [
+            {
+                "identifier": "2932508",
+                "scheme": "cds",
+                "relation_type": {"id": "references"},
+                "resource_type": {"id": "publication-section"},
+            }
+        ]
+
 
 class TestLicensesNotInVocabulary:
     """A license that is not in the vocabulary is reported clearly."""
