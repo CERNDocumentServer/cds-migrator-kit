@@ -28,11 +28,25 @@ def _count_901_values(items):
     return total
 
 
+# Keys ignored by every model, whichever its own ``__ignore_keys__`` are.
+GLOBAL_IGNORE_KEYS = frozenset(
+    {
+        "595_Da",  # Checked with library, ignore
+        "595_Dd",  # Checked with library, ignore
+        "595_Ds",  # Checked with library, ignore
+    }
+)
+
+
 class CdsOverdo(Overdo):
     """Overwrite API of Overdo dojson class."""
 
     rectype = None
     _default_fields = None
+
+    def missing(self, blob, **kwargs):
+        """Return keys with missing rules, without the globally ignored ones."""
+        return super().missing(blob, **kwargs) - GLOBAL_IGNORE_KEYS
 
     def over(self, name, *source_tags, override_tag=False, **kwargs):
         """Register creator rule.
