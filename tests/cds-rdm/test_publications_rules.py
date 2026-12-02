@@ -1679,6 +1679,30 @@ class TestFunding536:
             }
         ]
 
+    def test_other_funder_with_funder_doi_is_custom(self):
+        """A funder given by its funder DOI is also stored as a custom entry."""
+        value = {
+            "a": "Schweizerischer Nationalfonds zur Förderung der Wissenschaftlichen Forschung, http://dx.doi.org/10.13039/501100001711",
+            "c": "185723",
+        }
+        name = "Schweizerischer Nationalfonds zur Förderung der Wissenschaftlichen Forschung"
+        assert self._funding(value) == [
+            {
+                "funder": {"name": name},
+                "award": {"title": {"en": name}, "number": "185723"},
+            }
+        ]
+
+    def test_ec_funder_doi_stays_in_the_vocabulary(self):
+        """The funder DOI of the European Commission is the vocabulary funder."""
+        value = {
+            "a": "European Commission, http://dx.doi.org/10.13039/501100000780",
+            "c": "654168",
+        }
+        assert self._funding(value) == [
+            {"award": {"id": "00k4n6c32::654168"}, "funder": {"id": "00k4n6c32"}}
+        ]
+
 
 class TestFunding:
     """536__ funding, e.g. https://cds.cern.ch/record/2961290."""
