@@ -328,7 +328,16 @@ class CDSMigrationEntryLoad(Load):
             self.migration_logger.finalise_record(recid)
         except (UnexpectedValue, ManualImportRequired, GrantCreationError) as e:
             self.migration_logger.add_log(e, record=entry)
-        except (CDSMigrationException, ValidationError, InvalidRelationValue) as e:
+        except InvalidRelationValue as e:
+            exc = ManualImportRequired(
+                message=self._relation_error_message(e),
+                field="validation",
+                stage="load",
+                recid=recid,
+                priority="warning",
+            )
+            self.migration_logger.add_log(exc, record=entry)
+        except (CDSMigrationException, ValidationError) as e:
             exc = ManualImportRequired(
                 message=str(e),
                 field="validation",
@@ -346,6 +355,28 @@ class CDSMigrationEntryLoad(Load):
                 priority="warning",
             )
             self.migration_logger.add_log(exc, record=entry)
+
+    @staticmethod
+    def _relation_error_message(error):
+        """Describe an unknown vocabulary value in words a curator understands."""
+        match = re.fullmatch(r"Invalid value (.+)\.", str(error))
+        value = match.group(1) if match else None
+        if value and "::" in value:
+            funder, award = value.split("::", 1)
+            return (
+                f"Unknown funding award '{award}' of the funder '{funder}': it is "
+                "not in the CDS vocabularies. Please consider whether adding this "
+                "funder/award makes sense in the CERN context, or whether it "
+                "should be added as a custom (one-off) value for this record only."
+            )
+        if value:
+            return (
+                f"Unknown value '{value}': it is not in the CDS vocabularies. "
+                "Please consider whether adding it to the vocabulary makes sense "
+                "in the CERN context, or whether it should be added as a custom "
+                "(one-off) value for this record only."
+            )
+        return str(error)
 
     def _cleanup(self, *args, **kwargs):
         """Post migration process."""
