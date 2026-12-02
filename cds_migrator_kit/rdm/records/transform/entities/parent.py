@@ -131,6 +131,8 @@ class RecordParent:
 
         email = None
         if owners:
+            # the submitters migration creates the accounts with a lowercased
+            # email (see users/.../rules/submitter.py), so look them up the same way
             email = owners.pop().lower()
         if not email:
             owner = "system"
