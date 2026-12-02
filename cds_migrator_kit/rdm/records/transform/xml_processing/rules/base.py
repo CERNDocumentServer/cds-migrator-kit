@@ -1332,6 +1332,29 @@ def validate_inspire_identifier(id_value, key):
         )
 
 
+def validate_cds_recid(recid, key, subfield="b"):
+    """Validate that ``recid`` is a CDS record id (digits only).
+
+    Some records have free text in the subfield that should hold the recid (e.g.
+    a "Comments: 24 pages, ..." in 962__b). It would otherwise only fail when the
+    record is loaded, with a generic "Invalid CDS identifier" on the related
+    identifiers, so it is reported here with the field it comes from.
+    """
+    if isinstance(recid, str) and re.fullmatch(r"\d+", recid.strip()):
+        return
+    raise UnexpectedValue(
+        message=(
+            f"{key}{subfield} should contain only the CDS record id, but it "
+            f"contains text: the text must be removed or moved to a note/comment "
+            f"field of the record"
+        ),
+        field=key,
+        subfield=subfield,
+        value=recid,
+        stage="transform",
+    )
+
+
 def _format_date(dt, with_day=True):
     """Format a datetime like Linux ``strftime`` (year not zero-padded).
 

@@ -29,7 +29,7 @@ from cds_migrator_kit.transform.xml_processing.rules.base import (
 from ...config import is_correction_material, udc_pattern
 from ...models.base_publication_record import rdm_base_publication_model as model
 from .base import licenses as _base_licenses
-from .base import normalize
+from .base import normalize, validate_cds_recid
 
 
 @model.over("isbns", "^020__", override_tag=True)
@@ -598,6 +598,8 @@ def related_identifiers(self, key, value):
         raise IgnoreKey("related_identifiers")
 
     recid = value.get("b")
+    if recid:
+        validate_cds_recid(recid, key)
     artid = value.get("k", "")
     try:
         conference = value.get("n", "").lower().strip()

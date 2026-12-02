@@ -1584,3 +1584,32 @@ class TestTranslatedDescription:
     def test_only_b_is_kept_unformatted(self):
         result = translated_description({}, "590__", {"b": "Un long résumé"})
         assert result[0]["description"] == "Un long résumé"
+
+
+class TestRelatedIdentifiers962:
+    """The 962__b of the research rules must hold only the CDS record id."""
+
+    def test_962b_recid_is_a_cds_identifier(self):
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
+            related_identifiers,
+        )
+
+        result = related_identifiers({"custom_fields": {}}, "962__", {"b": "836243"})
+        assert result[0]["identifier"] == "836243"
+        assert result[0]["scheme"] == "cds"
+
+    def test_962b_comment_is_reported_with_its_field(self):
+        """Text in 962__b (record 1643591) is flagged with a clear message."""
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
+            related_identifiers,
+        )
+
+        comment = (
+            "Comments: 24 pages, contribution to the proceedings of String-math 2013"
+        )
+        with pytest.raises(UnexpectedValue) as exc:
+            related_identifiers({"custom_fields": {}}, "962__", {"b": comment})
+        assert exc.value.field == "962__"
+        assert exc.value.subfield == "b"
+        assert exc.value.value == comment
+        assert "only the CDS record id" in exc.value.message
