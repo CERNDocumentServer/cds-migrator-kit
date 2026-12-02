@@ -22,13 +22,13 @@ You can adapt XML processing to different subsets of records by implementing dif
 Let's take CMS notes as an example:
 
 ```python
+from cds_migrator_kit.rdm.collection_conf import conf_query
+
 
 class CMSNote(CdsOverdo):
     """Translation Index for CDS Books."""
 
-    __query__ = (
-        '980__:INTNOTECMSPUBL 980__:NOTE'
-    )
+    __query__ = conf_query("<collection>")  # built from migration_cli/collections/<collection>.yaml
 
     __model_ignore_keys__ = {}
 
@@ -37,14 +37,14 @@ class CMSNote(CdsOverdo):
 
 
 model = CMSNote(bases=(),
-                entry_point_group="cds_rdm.migrator.rules"
+                entry_point_group="cds_migrator_kit.migrator.rules"
                 )
 
 ```
 
-**query** - defines the MARC fields to which specific record should match. Attention: It does not recognise regexes that are used to specify the collection query in the admin interface of legacy CDS.
+**query** - defines the MARC fields to which specific record should match. Define it with `conf_query` (see below) so that it comes from the collection configuration; a literal string (`'980__:INTNOTECMSPUBL 980__:NOTE'`) is only for a model that has no collection configuration. Attention: It does not recognise regexes that are used to specify the collection query in the admin interface of legacy CDS.
 
-The query of a model can be built from the `queries` of the collection configuration (`migration_cli/collections/<collection>.yaml`), so the records that are dumped and the records the model matches come from the same definition:
+The query of a model is built from the `queries` of the collection configuration (`migration_cli/collections/<collection>.yaml`), so the records that are dumped and the records the model matches come from the same definition:
 
 ```python
 from cds_migrator_kit.rdm.collection_conf import conf_query
@@ -67,14 +67,12 @@ class CLICModel(CdsOverdo):
 
 **entry_point_group** - reference to where the model should lookup for the set of the MARC translation rules, see the entrypoints below.
 
-After defining your model and set of rules,you have to register them in the entrypoints of your application, in setup.cfg:
+After defining your model and set of rules, you have to register them in the entrypoints of your application, in `pyproject.toml`:
 
-```editorconfig
+```toml
+[project.entry-points."cds_migrator_kit.migrator.models"]
+cms_note = "cds_migrator_kit.rdm.records.transform.models.note:cms_note_model"
 
-[options.entry_points]
-cds_migrator_kit.migrator.models =
-    cms_note = cds_rdm.migration.transform.models.note:model
-cds_migrator_kit.migrator.rules =
-    base = cds_rdm.migration.transform.xml_processing.rules
-
+[project.entry-points."cds_migrator_kit.migrator.rules"]
+base = "cds_migrator_kit.rdm.records.transform.xml_processing.rules.base"
 ```
