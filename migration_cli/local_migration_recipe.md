@@ -133,7 +133,7 @@ The legacy tools exist only on `cds-migration-01`. Run the script there with a s
 # on cds-migration-01
 S=/opt/cds-migrator-kit/migration_cli      # a checkout that has the configuration of the collection
 python $S/collection_migration.py dump records --collection antares --env local --root /tmp/antares-root
-ipython $S/collection_migration.py -- dump comments --collection antares --env local --root /tmp/antares-root   # optional
+python $S/collection_migration.py dump comments --collection antares --env local --root /tmp/antares-root   # optional
 python $S/collection_migration.py prepare --collection antares --env local --root /tmp/antares-root             # optional
 
 # on your machine

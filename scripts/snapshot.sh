@@ -16,7 +16,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SNAPSHOTS_ROOT="${SNAPSHOTS_ROOT:-snapshots}"
 
 # opensearch-init.sh's restore path runs `invenio index destroy`/`invenio
-# index init`, which need the actual app (cds-rdm) virtualenv, not whatever
+# index init`, and postgres-init.sh's restore path runs `invenio db destroy`/
+# `invenio db init`. Both need the actual app (cds-rdm) virtualenv, not whatever
 # happens to be active in the caller's shell (e.g. cds-migrator-kit's own).
 CDS_RDM_VENV_ACTIVATE="${CDS_RDM_VENV_ACTIVATE:-$SCRIPT_DIR/../../cds-rdm/.venv/bin/activate}"
 
@@ -39,11 +40,21 @@ usage() {
 
 run_opensearch_init() {
   # Subshell: activate cds-rdm's venv only for this call, without leaking it
-  # into the rest of snapshot.sh (postgres-init.sh needs no app venv at all).
+  # into the rest of snapshot.sh.
   (
     # shellcheck disable=SC1090
     source "$CDS_RDM_VENV_ACTIVATE"
     "$SCRIPT_DIR/opensearch-init.sh" "$@"
+  )
+}
+
+run_postgres_init() {
+  # Same as above: the restore path needs `invenio db destroy`/`init`, which
+  # only exist in the cds-rdm venv. The dump path only needs docker.
+  (
+    # shellcheck disable=SC1090
+    source "$CDS_RDM_VENV_ACTIVATE"
+    "$SCRIPT_DIR/postgres-init.sh" "$@"
   )
 }
 
@@ -55,7 +66,7 @@ case "$ACTION" in
   dump)
     mkdir -p "$SNAPSHOT_DIR"
     echo "=== Snapshot '$NAME': dumping Postgres ==="
-    "$SCRIPT_DIR/postgres-init.sh" dump "$DB_FILE"
+    run_postgres_init dump "$DB_FILE"
     echo "=== Snapshot '$NAME': dumping OpenSearch ==="
     run_opensearch_init dump "$OS_DIR"
     echo "Snapshot '$NAME' written to $SNAPSHOT_DIR"
@@ -70,7 +81,7 @@ case "$ACTION" in
     fi
 
     echo "=== Snapshot '$NAME': restoring Postgres + OpenSearch in parallel ==="
-    (FORCE=1 "$SCRIPT_DIR/postgres-init.sh" restore "$DB_FILE" 2>&1 | sed -u 's/^/[postgres]  /') &
+    (FORCE=1 run_postgres_init restore "$DB_FILE" 2>&1 | sed -u 's/^/[postgres]  /') &
     pg_pid=$!
     (run_opensearch_init restore "$OS_DIR" 2>&1 | sed -u 's/^/[opensearch] /') &
     os_pid=$!
