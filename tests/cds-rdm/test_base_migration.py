@@ -613,3 +613,22 @@ class TestRelatedIdentifiers787:
                 "resource_type": {"id": "dataset"},
             }
         ]
+
+
+class TestLicensesNotInVocabulary:
+    """A license that is not in the vocabulary is reported clearly."""
+
+    def test_unversioned_license_is_flagged(self, monkeypatch):
+        """An unversioned CC license is flagged instead of failing at load."""
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules import base
+
+        monkeypatch.setattr(base, "existing_license_ids", lambda: {"cc-by-4.0"})
+        with pytest.raises(UnexpectedValue, match="stored incorrectly"):
+            licenses({}, "540__", [{"a": "CC BY"}])
+
+    def test_known_license_passes(self, monkeypatch):
+        """A license of the vocabulary is migrated."""
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules import base
+
+        monkeypatch.setattr(base, "existing_license_ids", lambda: {"cc-by-4.0"})
+        assert licenses({}, "540__", [{"a": "CC BY 4.0"}]) == [{"id": "cc-by-4.0"}]
