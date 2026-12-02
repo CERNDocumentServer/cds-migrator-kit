@@ -178,6 +178,18 @@ class TestCheckEditRoles:
         check._check_edit_roles()
         check.migration_logger.add_global_warning.assert_called_once()
 
+    def test_dump_shape_checks_only_collection_roles(self, monkeypatch):
+        """The dump nests roles in ``any_collection`` and ``collections``."""
+        any_role = make_role('allow group "instance-curators [CERN]"', [])
+        members = {"comm-a": ({"cds-curators"}, {"ed@cern.ch"})}
+        edit = {
+            "any_collection": [any_role],  # instance-wide curators are not checked
+            "collections": {"NA61": [self.EDITOR_ROLE]},
+        }
+        check = make_check({}, members, monkeypatch, edit=edit)
+        check._check_edit_roles()
+        check.migration_logger.add_global_warning.assert_not_called()
+
 
 def test_cern_scientific_community_is_not_checked(monkeypatch):
     """The CERN Research community's members are never compared to the roles."""
