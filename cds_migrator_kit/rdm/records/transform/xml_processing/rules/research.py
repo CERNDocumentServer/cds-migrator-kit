@@ -223,10 +223,27 @@ def funding(self, key, value):
             raise UnexpectedValue(
                 "Multiple grant numbers must be in separate tag", field=key, value=value
             )
-        award = {
-            "award": {"id": f"00k4n6c32::{_grant_number}"},
-            "funder": {"id": "00k4n6c32"},
-        }
+        # the funder is the European Commission unless 536__a names another one
+        # with its ROR, e.g. "Partnership for Advanced Computing in Europe,
+        # https://ror.org/038j4hz26". Such a funder is not in our vocabulary, so
+        # it is stored as a custom funding entry (values given directly).
+        ror = re.search(r"ror\.org/([0-9a-z]{9})\b", programme or "", re.IGNORECASE)
+        if ror and ror.group(1).lower() != "00k4n6c32":
+            funder_name = re.sub(
+                r"[,\s]*https?://\S*ror\.org/\S+", "", programme, flags=re.IGNORECASE
+            ).strip(" ,")
+            award = {
+                "funder": {"name": funder_name},
+                "award": {
+                    "title": {"en": _funding or funder_name},
+                    "number": _grant_number,
+                },
+            }
+        else:
+            award = {
+                "award": {"id": f"00k4n6c32::{_grant_number}"},
+                "funder": {"id": "00k4n6c32"},
+            }
         if award not in awards:
             awards.append(award)
         self["funding"] = awards
