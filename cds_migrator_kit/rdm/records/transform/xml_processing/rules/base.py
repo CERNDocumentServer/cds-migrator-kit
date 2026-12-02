@@ -8,10 +8,13 @@
 """CDS-RDM migration rules module."""
 
 import datetime
+import functools
+import importlib.resources
 import logging
 import re
 from urllib.parse import ParseResult, urlparse
 
+import yaml
 from dateutil.parser import ParserError, parse
 from dojson.errors import IgnoreItem, IgnoreKey
 from dojson.utils import filter_values, flatten, force_list
@@ -27,10 +30,10 @@ from cds_migrator_kit.rdm.records.load.entities.split_entries import (
     EP_APPROVAL_REPORT_NUMBER_RE,
 )
 from cds_migrator_kit.rdm.records.transform.config import (
+    AUTOMATIC_KEYWORD_SCHEMES,
     CONTROLLED_SUBJECTS_SCHEMES,
     EXPERIMENTS_AS_STUDIES,
     IDENTIFIERS_SCHEMES_TO_DROP,
-    AUTOMATIC_KEYWORD_SCHEMES,
     KEYWORD_SCHEMES_TO_DROP,
     PID_SCHEMES_TO_STORE_IN_IDENTIFIERS,
     PID_SCHEMES_TO_STORE_IN_RELATED_IDENTIFIERS,
@@ -106,6 +109,19 @@ def created(self, key, value):
         return datetime.date.today().isoformat()
 
 
+@functools.lru_cache(maxsize=1)
+def cds_controlled_subjects():
+    """The CDS controlled subjects (lowercased -> canonical), from the cds-rdm vocabulary."""
+    path = (
+        importlib.resources.files("cds_rdm")
+        / "app_data"
+        / "vocabularies"
+        / "subjects_cds.yaml"
+    )
+    with path.open() as fp:
+        return {subject["id"].lower(): subject["id"] for subject in yaml.safe_load(fp)}
+
+
 @model.over("subjects", "(^6931_)|(^650[12_][7_])|(^653[12_]_)|(^695__)|(^694__)")
 @require(["a"])
 @for_each_value
@@ -136,6 +152,29 @@ def subjects(self, key, value):
 
     # subject
     val_a = value.get("a", "")
+
+    if key.startswith("65027") and not val_a and value.get("b"):
+        # A subject term in 65027b: when it is in the CDS controlled vocabulary it is
+        # migrated like a 65017a (curators), any other term is flagged for review
+        # (it will be corrected or moved to the keywords).
+        controlled = cds_controlled_subjects()
+        terms = [term.strip() for term in force_list(value["b"]) if term]
+        unknown = [term for term in terms if term.lower() not in controlled]
+        if unknown:
+            raise UnexpectedValue(
+                message="Subject not in the CDS controlled vocabulary",
+                field=key,
+                subfield="b",
+                value=unknown,
+            )
+        for term in terms:
+            try:
+                subjects(
+                    self, "65017", {"a": controlled[term.lower()], "2": "SzGeCERN"}
+                )
+            except IgnoreKey:
+                pass
+        raise IgnoreKey("subjects")
 
     subfield = "2" if "2" in value else "9"
     scheme = value.get("2", "")
@@ -213,7 +252,9 @@ def subjects(self, key, value):
                     "subject": subject_value,
                     # "scheme": "CERN", # scheme not accepted when ID is supplied
                 }
-                _subjects.append(subject)
+                # the same term can come from 65017a and 65027b
+                if subject not in _subjects:
+                    _subjects.append(subject)
                 self["subjects"] = _subjects
             raise IgnoreKey("subjects")
 
