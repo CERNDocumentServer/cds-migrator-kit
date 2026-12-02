@@ -80,8 +80,15 @@ ANALYSIS_FORBIDDEN = (
     "-980__c:MIGRATED",
     "-980__a:DUMMY",
 )
+# TEMPORARY, REMOVE IN JANUARY 2027: the curators (Sandrine) are still working on
+# the records tagged 595__a:SPSARCHIVE (also together with PSARCHIVE) and
+# 595__a:LEPARCHIVE, so they are neither dumped nor tagged as MIGRATED for now.
+# The records tagged only 595__a:PSARCHIVE are migrated. Once removed, the next
+# dump picks the excluded records up (the ones already tagged are skipped).
+TEMPORARY_DUMP_EXCLUSIONS = "-595__a:SPSARCHIVE -595__a:LEPARCHIVE"
 DUMP_EXCLUSIONS = (
-    "-980:DELETED -980:HIDDEN " "-980__a:DUMMY -690C_:movingimages -980:GREYBOOK"
+    "-980:DELETED -980:HIDDEN "
+    "-980__a:DUMMY -690C_:movingimages -980:GREYBOOK " + TEMPORARY_DUMP_EXCLUSIONS
 )
 # -980__c:MIGRATED is not excluded on purpose: some records live in several
 # communities.
