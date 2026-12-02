@@ -73,7 +73,7 @@ The script expects a running PostgreSQL container and the cds-rdm virtualenv in 
 1. restore the snapshot, then upgrade the database schema: `invenio alembic upgrade`
 2. update the OpenSearch indices to the new mappings: the restore recreates the indices from the code with `invenio index init`, but an index that already exists is changed with `invenio index update <index>`; then reindex with `invenio rdm rebuild-all-indices`
 3. run `invenio rdm-records custom-fields init` and `invenio communities custom-fields init` if custom fields were added, and `invenio rdm-records add-to-fixture ...` for changed fixtures
-4. dump it again: `scripts/snapshot.sh dump clean-slate` (same name overwrites it, or use a dated name)
+4. dump it again under a new name, f.e. `scripts/snapshot.sh dump clean-slate-2026-12`. Do not reuse the name: the dump does not remove the old OpenSearch files, so a later restore would import both generations and bring back removed documents (or delete the old snapshot folder first)
 
 ## 1. Local data folder
 
@@ -105,8 +105,8 @@ queries:
 flags:
   include_plots: true
 communities:
+  - antares # the first community is the default one of the records
   - cern-research
-  - antares
 ```
 
 The communities are given by slug and are resolved to ids by the migration, so they must exist in your local instance. `cern-research` is created by the fixtures (step 0). Create the collection community, in `invenio shell`:
@@ -188,7 +188,7 @@ invenio migration stats aggregate
 
 ## 7. Rerun from a clean state
 
-Restore the clean-slate snapshot taken in step 0, then run step 5 again:
+Restore the clean-slate snapshot taken in step 0, recreate the collection community (step 2: the snapshot was taken before it existed, so the restore removes it), then run step 5 again:
 
 ```shell
 scripts/snapshot.sh restore clean-slate

@@ -10,12 +10,19 @@
 Installation
 ============
 
-``uv pip`` needs a virtual environment, so create and activate one first:
+The project is managed with `uv <https://docs.astral.sh/uv/>`_. ``uv sync`` creates
+``.venv`` and installs the locked dependencies (``uv.lock``) into it. Activate it to
+use the commands below directly (or prefix them with ``uv run``):
 
 .. code-block:: bash
 
-    uv venv
     source .venv/bin/activate
+
+.. note::
+
+    ``uv sync`` makes the environment match exactly the extras you ask for and
+    removes the other ones. Always pass all the extras you need, f.e.
+    ``uv sync --extra rdm --extra tests``.
 
 Default Installation (without RDM or Videos)
 ---------------------------------------------
@@ -23,7 +30,7 @@ To install the package without RDM or videos, run:
 
 .. code-block:: bash
 
-    uv pip install .
+    uv sync
 
 Installation for RDM
 ----------------------
@@ -31,7 +38,7 @@ To install the package with RDM, run:
 
 .. code-block:: bash
 
-    uv pip install -e ".[rdm]"
+    uv sync --extra rdm
 
 To see available RDM commands, run:
 
@@ -45,7 +52,7 @@ To install the package with cds-videos, run:
 
 .. code-block:: bash
 
-    uv pip install ".[videos]"
+    uv sync --extra videos
 
 To see available videos commands, run:
 
@@ -62,7 +69,7 @@ Install rdm and test dependencies:
 
 .. code-block:: bash
 
-    uv pip install -e ".[rdm,tests]"
+    uv sync --extra rdm --extra tests
 
 
 Run the rdm tests:
@@ -77,7 +84,7 @@ Install videos and test dependencies:
 
 .. code-block:: bash
 
-    uv pip install ".[videos,tests]"
+    uv sync --extra videos --extra tests
 
 Run the video tests:
 
