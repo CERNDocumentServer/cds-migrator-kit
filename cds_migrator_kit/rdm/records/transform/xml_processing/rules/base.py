@@ -30,6 +30,7 @@ from cds_migrator_kit.rdm.records.transform.config import (
     CONTROLLED_SUBJECTS_SCHEMES,
     EXPERIMENTS_AS_STUDIES,
     IDENTIFIERS_SCHEMES_TO_DROP,
+    AUTOMATIC_KEYWORD_SCHEMES,
     KEYWORD_SCHEMES_TO_DROP,
     PID_SCHEMES_TO_STORE_IN_IDENTIFIERS,
     PID_SCHEMES_TO_STORE_IN_RELATED_IDENTIFIERS,
@@ -152,6 +153,10 @@ def subjects(self, key, value):
     scheme = scheme.lower()
     if scheme in KEYWORD_SCHEMES_TO_DROP:
         raise IgnoreKey("subjects")
+    if scheme in AUTOMATIC_KEYWORD_SCHEMES:
+        # the keyword was assigned automatically (e.g. bibclassify): keep the
+        # keyword, drop the information about how it was assigned
+        scheme = ""
 
     is_keyword_field = any(
         [key.startswith(x) for x in ["653", "693", "695", "694", "65027"]]
