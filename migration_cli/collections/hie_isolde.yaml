@@ -1,0 +1,10 @@
+name: hie_isolde
+queries:
+  - q: '980:HIE-ISOLDE-Project-Notes'
+    dump_file_prefix: hie_isolde
+flags:
+  include_plots: true
+  create_inclusion_request: true
+  preferred_model: hie_isolde
+communities:
+  - isolde-collaboration  # TODO: Confirm with HIE Isolde team
