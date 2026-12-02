@@ -1125,6 +1125,10 @@ def related_identifiers_787(self, key, value):
             self["related_identifiers"] = rel_ids
     if new_id and new_id not in rel_ids:
         return new_id
+        "dataset": {
+            "relation_type": {"id": "documents"},
+            "resource_type": {"id": "dataset"},
+        },
 
     if not recid and not report_number and title:
         raise UnexpectedValue(
