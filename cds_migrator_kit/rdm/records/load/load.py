@@ -38,6 +38,7 @@ from cds_migrator_kit.errors import (
     RecordFlaggedCuration,
     UnexpectedValue,
 )
+from cds_migrator_kit.rdm.records.load.messages import relation_error_message
 from cds_migrator_kit.rdm.records.transform.entities.migration import MigrationEntry
 
 from .entities.parent import ParentLoad
@@ -359,24 +360,7 @@ class CDSMigrationEntryLoad(Load):
     @staticmethod
     def _relation_error_message(error):
         """Describe an unknown vocabulary value in words a curator understands."""
-        match = re.fullmatch(r"Invalid value (.+)\.", str(error))
-        value = match.group(1) if match else None
-        if value and "::" in value:
-            funder, award = value.split("::", 1)
-            return (
-                f"Unknown funding award '{award}' of the funder '{funder}': it is "
-                "not in the CDS vocabularies. Please consider whether adding this "
-                "funder/award makes sense in the CERN context, or whether it "
-                "should be added as a custom (one-off) value for this record only."
-            )
-        if value:
-            return (
-                f"Unknown value '{value}': it is not in the CDS vocabularies. "
-                "Please consider whether adding it to the vocabulary makes sense "
-                "in the CERN context, or whether it should be added as a custom "
-                "(one-off) value for this record only."
-            )
-        return str(error)
+        return relation_error_message(error)
 
     def _cleanup(self, *args, **kwargs):
         """Post migration process."""

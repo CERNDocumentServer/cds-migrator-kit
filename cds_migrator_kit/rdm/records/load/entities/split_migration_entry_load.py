@@ -21,6 +21,7 @@ from cds_migrator_kit.rdm.records.load.entities.restriction_split_load import (
     MixedRestrictionSplitStrategy,
     RecordSplitStrategy,
 )
+from cds_migrator_kit.rdm.records.load.messages import load_error_message
 from cds_migrator_kit.rdm.records.transform.entities.migration import MigrationEntry
 
 from ..load import CDSMigrationEntryLoad
@@ -238,7 +239,7 @@ class SplitMigrationEntryLoad(CDSMigrationEntryLoad):
             self.migration_logger.add_log(e, record=entry)
         except Exception as e:
             exc = ManualImportRequired(
-                message=str(e),
+                message=load_error_message(e),
                 field="validation",
                 stage="load",
                 recid=recid,
