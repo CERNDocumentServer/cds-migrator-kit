@@ -1644,6 +1644,12 @@ class TestFunding536:
     """Test the funder of the funding rule (536__)."""
 
     @staticmethod
+    def _known_awards(monkeypatch, ids):
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules import research
+
+        monkeypatch.setattr(research, "existing_award_ids", lambda: ids)
+
+    @staticmethod
     def _funding(value):
         from dojson.errors import IgnoreKey
 
@@ -1656,8 +1662,9 @@ class TestFunding536:
             funding(record, "536__", value)
         return record["funding"]
 
-    def test_default_funder_is_the_european_commission(self):
+    def test_default_funder_is_the_european_commission(self, monkeypatch):
         """A programme without a ROR is a European Commission award."""
+        self._known_awards(monkeypatch, {"00k4n6c32::227579"})
         assert self._funding({"a": "FP7", "f": "EUCARD", "c": "227579"}) == [
             {"award": {"id": "00k4n6c32::227579"}, "funder": {"id": "00k4n6c32"}}
         ]
@@ -1692,8 +1699,15 @@ class TestFunding536:
             }
         ]
 
-    def test_ec_funder_doi_stays_in_the_vocabulary(self):
+    def test_unknown_award_is_flagged_for_curators(self, monkeypatch):
+        """An award not in the vocabulary is flagged with a clear message."""
+        self._known_awards(monkeypatch, {"00k4n6c32::951754"})
+        with pytest.raises(UnexpectedValue, match="one-off"):
+            self._funding({"a": "Spanish FPI", "c": "PRE2020-094163"})
+
+    def test_ec_funder_doi_stays_in_the_vocabulary(self, monkeypatch):
         """The funder DOI of the European Commission is the vocabulary funder."""
+        self._known_awards(monkeypatch, None)
         value = {
             "a": "European Commission, http://dx.doi.org/10.13039/501100000780",
             "c": "654168",
