@@ -388,6 +388,18 @@ class TestSubjects:
         # If IgnoreKey was raised, subject should not be added
         assert "Some subject" in [s.get("subject") for s in record.get("subjects", [])]
 
+    def test_subjects_automatic_keyword_marker_dropped(self):
+        """A bibclassify marker in 695__9 is dropped, the keyword is kept."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(record, "695__", {"a": "black hole", "9": "bibclassify"})
+        assert record["subjects"] == [{"subject": "black hole"}]
+
+    def test_subjects_unknown_695_scheme_still_flagged(self):
+        """Other unrecognised schemes in 695__9 are still flagged for review."""
+        with pytest.raises(UnexpectedValue):
+            subjects({}, "695__", {"a": "black hole", "9": "somethingelse"})
+
 
 class TestCreated:
     """Test created (status_week_date) function from base.py."""
