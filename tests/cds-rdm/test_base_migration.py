@@ -428,6 +428,40 @@ class TestSubjects:
             subjects(record, "65027", {"2": "arXiv", "b": "cond-mat.str-el"})
         assert "subjects" not in record
 
+    def test_subjects_65027a_in_controlled_vocabulary(self):
+        """A 65027a term of the CDS list is migrated like a 65017a."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(
+                record, "65027", {"2": "arXiv", "a": "Particle Physics - Experiment"}
+            )
+        assert record["subjects"] == [
+            {
+                "id": "Particle Physics - Experiment",
+                "subject": "Particle Physics - Experiment",
+            }
+        ]
+
+    def test_subjects_65027a_outside_vocabulary_flagged(self):
+        """A 65027a term not in the CDS list is flagged and nothing is added."""
+        record = {}
+        with pytest.raises(UnexpectedValue):
+            subjects(record, "65027", {"2": "arXiv", "a": "hep-th"})
+        assert "subjects" not in record
+
+    def test_subjects_65027_scheme_is_read(self):
+        """The scheme of 65027 is read, so it is not reported as a missing rule."""
+        read = []
+
+        class Tracked(dict):
+            def get(self, k, *a):
+                read.append(k)
+                return super().get(k, *a)
+
+        with pytest.raises(IgnoreKey):
+            subjects({}, "65027", Tracked({"2": "arXiv", "b": "Condensed Matter"}))
+        assert "2" in read
+
 
 class TestCreated:
     """Test created (status_week_date) function from base.py."""

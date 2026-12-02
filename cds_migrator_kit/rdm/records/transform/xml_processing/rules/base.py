@@ -152,18 +152,27 @@ def subjects(self, key, value):
     # subject
     val_a = value.get("a", "")
 
-    if key.startswith("65027") and not val_a and value.get("b"):
-        # A subject term in 65027b: when it is in the CDS controlled vocabulary it is
-        # migrated like a 65017a (curators), any other term is flagged for review
+    if key.startswith("65027") and (val_a or value.get("b")):
+        # A subject term in 65027a/b: when it is in the CDS controlled vocabulary it
+        # is migrated like a 65017a (curators), any other term is flagged for review
         # (it will be corrected or moved to the keywords).
+        # the scheme ($2) is read so that it is not reported as a missing rule
+        value.get("2"), value.get("9")
         controlled = cds_controlled_subjects()
-        terms = [term.strip() for term in force_list(value["b"]) if term]
+        terms = [
+            term.strip()
+            for term in (
+                *(force_list(val_a) or ()),
+                *(force_list(value.get("b")) or ()),
+            )
+            if term and term.strip()
+        ]
         unknown = [term for term in terms if term.lower() not in controlled]
         if unknown:
             raise UnexpectedValue(
                 message="Subject not in the CDS controlled vocabulary",
                 field=key,
-                subfield="b",
+                subfield="a" if val_a else "b",
                 value=unknown,
             )
         for term in terms:
