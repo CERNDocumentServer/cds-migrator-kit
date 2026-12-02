@@ -400,6 +400,34 @@ class TestSubjects:
         with pytest.raises(UnexpectedValue):
             subjects({}, "695__", {"a": "black hole", "9": "somethingelse"})
 
+    def test_subjects_65027b_in_controlled_vocabulary(self):
+        """A 65027b term of the CDS list is migrated like a 65017a."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(record, "65027", {"2": "arXiv", "b": "astrophysics and astronomy"})
+        assert record["subjects"] == [
+            {
+                "id": "Astrophysics and Astronomy",
+                "subject": "Astrophysics and Astronomy",
+            }
+        ]
+
+    def test_subjects_65027b_not_repeated_with_65017a(self):
+        """The same term from 65017a and 65027b is added once."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(record, "65017", {"a": "Condensed Matter", "2": "SzGeCERN"})
+        with pytest.raises(IgnoreKey):
+            subjects(record, "65027", {"2": "arXiv", "b": "Condensed Matter"})
+        assert len(record["subjects"]) == 1
+
+    def test_subjects_65027b_outside_vocabulary_flagged(self):
+        """A 65027b term not in the CDS list is flagged and nothing is added."""
+        record = {}
+        with pytest.raises(UnexpectedValue):
+            subjects(record, "65027", {"2": "arXiv", "b": "cond-mat.str-el"})
+        assert "subjects" not in record
+
 
 class TestCreated:
     """Test created (status_week_date) function from base.py."""
