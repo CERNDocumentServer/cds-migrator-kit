@@ -34,6 +34,7 @@ from cds_migrator_kit.rdm.records.transform.config import (
     PID_SCHEMES_TO_STORE_IN_IDENTIFIERS,
     PID_SCHEMES_TO_STORE_IN_RELATED_IDENTIFIERS,
     RECOGNISED_KEYWORD_SCHEMES,
+    VALUES_AS_FACILITIES,
     is_correction_material,
     udc_pattern,
 )
@@ -241,8 +242,18 @@ def custom_fields_693(self, key, value):
     }
 
     for custom_field_name, subfield in fields_map.items():
-        custom_field = _custom_fields.get(custom_field_name, [])
         new_values = [v for v in force_list(value.get(subfield, "")) if v]
+
+        facilities = [v for v in new_values if v.upper() in VALUES_AS_FACILITIES]
+        if facilities:
+            new_values = [
+                v for v in new_values if v.upper() not in VALUES_AS_FACILITIES
+            ]
+            facility_field = _custom_fields.setdefault("cern:facilities", [])
+            for facility in facilities:
+                stored = facility.strip().upper()
+                if stored not in facility_field:
+                    facility_field.append(stored)
 
         if custom_field_name == "cern:experiments":
             studies = [v for v in new_values if v.upper() in EXPERIMENTS_AS_STUDIES]
@@ -252,6 +263,7 @@ def custom_fields_693(self, key, value):
             if studies:
                 _custom_fields.setdefault("cern:studies", []).extend(studies)
 
+        custom_field = _custom_fields.get(custom_field_name, [])
         custom_field += new_values
         _custom_fields[custom_field_name] = custom_field
 

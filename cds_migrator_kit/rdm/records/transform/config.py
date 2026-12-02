@@ -45,6 +45,13 @@ IDENTIFIERS_SCHEMES_TO_DROP = [
     "KEKSCAN",
     "ALIALI",
     "AIS.FOUNDATION.EXPERIMENTS",
+    # Temporary import tags with no remaining meaning. The ISOLDE model
+    # keeps "CERN ISOLDE" itself (see rules/isolde.py); every other model drops it.
+    "CERN ISOLDE",
+    "CMSCMS",
+    "PRSPRS",
+    "SLACCONF",
+    "NSR",
 ]
 IDENTIFIERS_VALUES_TO_DROP = "oai:arXiv.org"
 
@@ -227,6 +234,11 @@ EXPERIMENTS_AS_STUDIES = {
     # "IS",
     # "IS02",
     "IS142",
+}
+
+# 693 values stored as facilities whichever subfield they were catalogued in.
+VALUES_AS_FACILITIES = {
+    "CERN ISOLDE",
 }
 
 # Legacy experiment names remapped to vocabulary ids before lookup
