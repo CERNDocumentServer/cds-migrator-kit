@@ -131,7 +131,7 @@ class RecordParent:
 
         email = None
         if owners:
-            email = owners.pop()
+            email = owners.pop().lower()
         if not email:
             owner = "system"
         elif email in _submitter_id_by_email:
