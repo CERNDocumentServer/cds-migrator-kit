@@ -122,6 +122,37 @@ def cds_controlled_subjects():
         return {subject["id"].lower(): subject["id"] for subject in yaml.safe_load(fp)}
 
 
+_license_ids = None
+
+
+def existing_license_ids():
+    """The ids of the licenses vocabulary of the instance (cached).
+
+    Returns None when the vocabulary cannot be read (no database), in which case
+    the licenses are not validated.
+    """
+    global _license_ids
+    if _license_ids is None:
+        from flask import has_app_context
+        from invenio_db import db
+        from sqlalchemy import text
+
+        if not has_app_context():
+            return None
+        try:
+            rows = db.session.execute(
+                text(
+                    "select json->>'id' from vocabularies_metadata "
+                    "where json->'type'->>'id'='licenses'"
+                )
+            ).fetchall()
+        except Exception:
+            db.session.rollback()
+            return None
+        _license_ids = {row[0] for row in rows} or None
+    return _license_ids
+
+
 @model.over("subjects", "(^6931_)|(^650[12_][7_])|(^653[12_]_)|(^695__)|(^694__)")
 @require(["a"])
 @for_each_value
@@ -829,6 +860,20 @@ def licenses(self, key, value):
 
     if is_standard_license:
         license_id = license_id.replace(" ", "-").lower()
+        known_ids = existing_license_ids()
+        if known_ids is not None and license_id not in known_ids:
+            # without this the record would fail at the load stage with an
+            # unreadable "'NoneType' object has no attribute 'id'"
+            raise UnexpectedValue(
+                message=(
+                    f"License '{value.get('a')}' is stored incorrectly: it is not "
+                    "a known license (a version is probably missing, e.g. CC-BY-4.0). "
+                    "Please correct it in 540__a."
+                ),
+                field=key,
+                subfield="a",
+                value=value.get("a"),
+            )
         _license = {"id": license_id}
     else:
         if is_arxiv:
@@ -1075,6 +1120,10 @@ def related_identifiers_787(self, key, value):
             "relation_type": {"id": "references"},
             "resource_type": {"id": "video"},
         },
+        "dataset": {
+            "relation_type": {"id": "documents"},
+            "resource_type": {"id": "dataset"},
+        },
         "talk": {
             # Used for when an article has a related video of a talk where that article is explained/demonstrated
             "relation_type": {"id": "isdocumentedby"},
@@ -1125,10 +1174,6 @@ def related_identifiers_787(self, key, value):
             self["related_identifiers"] = rel_ids
     if new_id and new_id not in rel_ids:
         return new_id
-        "dataset": {
-            "relation_type": {"id": "documents"},
-            "resource_type": {"id": "dataset"},
-        },
 
     if not recid and not report_number and title:
         raise UnexpectedValue(
