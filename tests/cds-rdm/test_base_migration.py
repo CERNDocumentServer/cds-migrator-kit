@@ -636,6 +636,22 @@ class TestRelatedIdentifiers787:
             }
         ]
 
+    def test_companion_paper_references_an_article(self):
+        """A 7870_i 'Companion paper' relation (record 2743187) is mapped."""
+        result = related_identifiers_787(
+            {},
+            "7870_",
+            [{"i": "Companion paper", "r": "arXiv:2010.15130", "w": "2743188"}],
+        )
+        assert result == [
+            {
+                "identifier": "2743188",
+                "scheme": "cds",
+                "relation_type": {"id": "references"},
+                "resource_type": {"id": "publication-article"},
+            }
+        ]
+
 
 class TestLicensesNotInVocabulary:
     """A license that is not in the vocabulary is reported clearly."""
