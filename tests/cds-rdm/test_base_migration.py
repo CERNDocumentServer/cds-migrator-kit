@@ -18,6 +18,7 @@ from cds_migrator_kit.rdm.records.transform.xml_processing.rules.base import (
     corporate_author,
     created,
     licenses,
+    related_identifiers_787,
     report_number,
     series_information,
     subjects,
@@ -594,3 +595,21 @@ class TestReportNumber:
             if id_item["scheme"] == "arxiv"
         ]
         assert any("arXiv:" in arxiv_id for arxiv_id in arxiv_ids)
+
+
+class TestRelatedIdentifiers787:
+    """Test related_identifiers_787 function from base.py."""
+
+    def test_dataset_is_metadata_for(self):
+        """A 7870_i 'Dataset' relation is mapped to documents."""
+        result = related_identifiers_787(
+            {}, "7870_", [{"i": "Dataset", "w": "https://cds.cern.ch/record/123"}]
+        )
+        assert result == [
+            {
+                "identifier": "123",
+                "scheme": "cds",
+                "relation_type": {"id": "documents"},
+                "resource_type": {"id": "dataset"},
+            }
+        ]
