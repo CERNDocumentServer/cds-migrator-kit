@@ -237,11 +237,67 @@ def status(self, key, value):
     raise IgnoreKey("_approval")
 
 
+class _WithReplacedValues:
+    """Read-only view of a MARC field with some subfield values replaced."""
+
+    def __init__(self, field, replaced):
+        self._field = field
+        self._replaced = replaced
+
+    def get(self, key, default=None):
+        """Value of the subfield."""
+        if key in self._replaced:
+            self._field.get(key)  # keeps the subfield marked as read
+            return self._replaced[key]
+        return self._field.get(key, default)
+
+    def __getitem__(self, key):
+        """Value of the subfield."""
+        if key in self._replaced:
+            return self._replaced[key]
+        return self._field[key]
+
+    def __contains__(self, key):
+        return key in self._field
+
+    def __repr__(self):
+        return repr(self._field)
+
+
 @model.over("custom_fields", "(^773__)")
 def journal(self, key, value):
     """Translates journal fields."""
     _custom_fields = self.get("custom_fields", {})
     journal_fields = _custom_fields.get("journal:journal", {})
+
+    # A subfield repeated in one 773 (dojson returns a tuple). Identical copies
+    # carry the same information and are reduced to one value, different values
+    # are ambiguous and flagged for the curators in plain words.
+    replaced = {}
+    for subfield, label in (
+        ("p", "journal title"),
+        ("v", "volume"),
+        ("n", "issue"),
+        ("y", "year"),
+    ):
+        repeated = value.get(subfield)
+        if isinstance(repeated, (list, tuple)):
+            distinct = list(dict.fromkeys(str(v).strip() for v in repeated))
+            if len(distinct) > 1:
+                raise UnexpectedValue(
+                    f"The {label} is given more than once with different values "
+                    f"({', '.join(distinct)}) in the same 773 field. "
+                    f"Please keep only the correct one in 773__{subfield}.",
+                    subfield=subfield,
+                    field=key,
+                    value=value,
+                )
+            replaced[subfield] = distinct[0]
+
+    if replaced:
+        # the parsed record is read-only, so the reduced values are layered on top
+        value = _WithReplacedValues(value, replaced)
+
     year = StringValue(value.get("y", "")).parse()
     conference_url = StringValue(value.get("u", "")).parse()
 
