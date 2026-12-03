@@ -17,6 +17,7 @@ from cds_migrator_kit.rdm.records.transform.xml_processing.rules.base import (
 from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
     abbreviation,
     deadline_date,
+    funding,
     imprint_info,
     internal_notes,
     isbn,
@@ -1584,3 +1585,36 @@ class TestTranslatedDescription:
     def test_only_b_is_kept_unformatted(self):
         result = translated_description({}, "590__", {"b": "Un long résumé"})
         assert result[0]["description"] == "Un long résumé"
+
+
+class TestFunding:
+    """536__ funding, e.g. https://cds.cern.ch/record/2961290."""
+
+    def test_ror_style_is_custom_funder_and_award(self):
+        record = {}
+        value = {
+            "a": "Science and Technology Facilities Council, https://ror.org/057g20z61",
+            "c": "ST/M005798/1",
+        }
+        with pytest.raises(IgnoreKey):
+            funding(record, "536__", value)
+        with pytest.raises(IgnoreKey):
+            funding(record, "536__", value)  # duplicate is not added twice
+        assert record["funding"] == [
+            {
+                "funder": {"name": "Science and Technology Facilities Council"},
+                "award": {"number": "ST/M005798/1"},
+            }
+        ]
+
+    def test_classic_ec_style_unchanged(self):
+        record = {}
+        with pytest.raises(IgnoreKey):
+            funding(record, "536__", {"a": "H2020", "c": "730871", "f": "ARIES"})
+        assert record["funding"] == [
+            {"award": {"id": "00k4n6c32::730871"}, "funder": {"id": "00k4n6c32"}}
+        ]
+
+    def test_repeated_a_raises(self):
+        with pytest.raises(UnexpectedValue):
+            funding({}, "536__", {"a": ("H2020", "FP7"), "c": "730871"})

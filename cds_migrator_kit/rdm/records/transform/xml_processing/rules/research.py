@@ -194,8 +194,27 @@ def funding(self, key, value):
         raise UnexpectedValue(
             "Access information has unexpected value", field=key, value=value
         )
-    if programme and "f" in value or "c" in value:
-        awards = self.get("funding", [])
+    if programme is not None and not isinstance(programme, str):
+        raise UnexpectedValue(
+            "Multiple programmes must be in separate tag", field=key, value=value
+        )
+    awards = self.get("funding", [])
+    # "$a <Funder name>, https://ror.org/<id> $c <grant>": stored as a custom
+    # funder and award, as most of these funders are not in the vocabulary
+    ror_style = re.match(r"(.+?),\s*https?://ror\.org/\w+\s*$", programme or "")
+    if ror_style:
+        grant_number = value.get("c", "")
+        if not isinstance(grant_number, str):
+            raise UnexpectedValue(
+                "Multiple grant numbers must be in separate tag", field=key, value=value
+            )
+        award = {"funder": {"name": ror_style.group(1).strip()}}
+        if grant_number.strip():
+            award["award"] = {"number": grant_number.strip()}
+        if award not in awards:
+            awards.append(award)
+        self["funding"] = awards
+    elif programme and "f" in value or "c" in value:
         # this one is reliable, I checked the DB
         try:
             _funding = value.get("f", "").strip().lower()
