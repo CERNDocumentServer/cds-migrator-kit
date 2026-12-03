@@ -344,7 +344,8 @@ RDM_NAMESPACES = {**NAMESPACES}
 RDM_CUSTOM_FIELDS = CUSTOM_FIELDS
 
 base_path = Path(__file__).resolve().parent.parent
-logs_dir = os.path.join(base_path, "tmp/logs/")
+# the logs are kept with the migration data, in migration_cli/tmp/logs of the checkout
+logs_dir = os.path.join(base_path.parent, "migration_cli", "tmp", "logs") + os.sep
 CDS_MIGRATOR_KIT_LOGS_PATH = (
     os.environ.get("INVENIO_CDS_MIGRATOR_KIT_LOGS_PATH") or logs_dir
 )

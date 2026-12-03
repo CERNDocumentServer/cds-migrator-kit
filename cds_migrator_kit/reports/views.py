@@ -129,7 +129,11 @@ def send_json(collection, recid):
 def download_results(collection):
     """Download rendered HTML and CSV as a single ZIP."""
     html = results(collection)
-    csv_path = os.path.abspath("cds_migrator_kit/tmp/logs/it/rdm_migration_errors.csv")
+    csv_path = os.path.join(
+        current_app.config["CDS_MIGRATOR_KIT_LOGS_PATH"],
+        collection,
+        "rdm_migration_errors.csv",
+    )
 
     mem_zip = io.BytesIO()
     with zipfile.ZipFile(mem_zip, "w") as zf:
