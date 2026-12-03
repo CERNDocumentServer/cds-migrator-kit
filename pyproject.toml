@@ -6,7 +6,7 @@
 # under the terms of the MIT License; see LICENSE file for more details.
 
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=84.1.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -45,7 +45,7 @@ videos = [
     "cds @ git+https://github.com/CERNDocumentServer/cds-videos@main",
     "srt-to-vtt==1.0.0",
     # fs (needed by xrootdpyfs) still imports pkg_resources, removed in setuptools 82
-    "setuptools<82",
+    "setuptools<85",
 ]
 xrootd = [
     "invenio-xrootd>=3.1.0,<4.0.0",
