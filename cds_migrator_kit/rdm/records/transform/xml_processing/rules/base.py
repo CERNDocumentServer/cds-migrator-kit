@@ -1022,6 +1022,11 @@ def related_identifiers_787(self, key, value):
             "relation_type": {"id": "isdocumentedby"},
             "resource_type": {"id": "video"},
         },
+        "is identical to": {
+            "relation_type": {"id": "isidenticalto"},
+            # shared rule: the related record can be of any type
+            "resource_type": {"id": "other"},
+        },
     }
 
     if recid:
