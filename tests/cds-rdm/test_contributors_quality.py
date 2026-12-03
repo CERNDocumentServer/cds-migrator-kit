@@ -168,3 +168,10 @@ class TestExtractJsonContributorIdsOtherSources:
             extract_json_contributor_ids(
                 {"j": "0000-0002-1825-0097", "k": "0000-0001-5109-3700"}, "j"
             )
+
+    def test_non_orcid_in_j_ignored_when_k_is_configured(self):
+        """Subfield j can hold other identifiers (e.g. CCID) in models that read k."""
+        assert extract_json_contributor_ids({"j": "CCID-721143"}, "k") == []
+        assert extract_json_contributor_ids({"j": "0000-0002-1825-0097"}, "k") == [
+            {"identifier": "0000-0002-1825-0097", "scheme": "orcid"}
+        ]
