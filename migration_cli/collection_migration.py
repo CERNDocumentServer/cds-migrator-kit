@@ -18,7 +18,7 @@ The scripts are those of the cds-migrator-kit checkout on the legacy host
 (/opt/cds-migrator-kit/migration_cli): this one calls the helpers in subscripts/
 (analyze_collection_migration.py, copy_collection_files.py,
 export_collection_comments.py).
-See docs in migration_cli/migrating-a-collection.md.
+See docs in migration_cli/openshift_migration-recipe.md.
 
     kinit cdsrdmeosdev            # an identity that can write to the EOS folder
     cd /eos/media/cds/cds-rdm/dev/migration      # or pass --env dev

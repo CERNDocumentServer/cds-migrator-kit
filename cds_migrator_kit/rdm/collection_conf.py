@@ -29,7 +29,7 @@ environment. ``local`` has no default: the CLI gives it
 to the root of the repository).
 
 ``migration_cli/collection_migration.py`` (legacy host) writes the data and
-``migration_cli/migrating-a-collection.md`` describes the whole flow.
+``migration_cli/openshift_migration-recipe.md`` describes the whole flow.
 """
 
 from __future__ import annotations

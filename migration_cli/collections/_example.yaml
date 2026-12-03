@@ -3,7 +3,7 @@
 # migration_cli/collection_migration.py on the legacy host and by the
 # `invenio migration ... --collection <name>` commands on the pod, so there is no
 # streams.yaml entry to add. The data (dump, files, comments) goes to
-# <root of the migration data>/<name>/, see migrating-a-collection.md.
+# <root of the migration data>/<name>/, see openshift_migration-recipe.md.
 name: antares_restr
 # folder: former_exp/antares_restr  # working directory under the root (default: name)
 chunk_size: 1000 # records per dump file (default: 1000)

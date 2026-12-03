@@ -4,7 +4,7 @@ How to run a collection migration on your own machine, isolated from EOS and Ope
 
 Other documents:
 
-- migration on the test environments: `migration_cli/migrating-a-collection.md`
+- migration on the test environments: `migration_cli/openshift_migration-recipe.md`
 - each stage in detail: `migration_cli/step_by_step_documentation.md`
 - writing the transformation models: `cds_migrator_kit/rdm/readme_models.md`
 
@@ -91,7 +91,7 @@ The local "root" of the migration data is the folder `migration_cli/rdm-data/` o
 mkdir -p migration_cli/rdm-data/users migration_cli/rdm-data/antares
 ```
 
-`people.csv` is the people authority export of the environment. Copy it to `migration_cli/rdm-data/users/people.csv` from the EOS `users` folder, or recreate it as described in `migration_cli/migrating-a-collection.md`.
+`people.csv` is the people authority export of the environment. Copy it to `migration_cli/rdm-data/users/people.csv` from the EOS `users` folder, or recreate it as described in `migration_cli/openshift_migration-recipe.md`.
 
 ## 2. Configuration
 

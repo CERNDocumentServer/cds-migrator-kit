@@ -1,7 +1,7 @@
 # Step by step documentation
 
 The detailed, manual description of each migration stage, kept as a reference.
-The migration of a collection is described in `migrating-a-collection.md`
+The migration of a collection is described in `openshift_migration-recipe.md`
 (`migration_cli/collection_migration.py` covers most of the stages below), and
 the local flow in `cds_migrator_kit/rdm/README.md`.
 
