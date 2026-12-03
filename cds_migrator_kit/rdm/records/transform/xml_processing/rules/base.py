@@ -8,10 +8,13 @@
 """CDS-RDM migration rules module."""
 
 import datetime
+import functools
+import importlib.resources
 import logging
 import re
 from urllib.parse import ParseResult, urlparse
 
+import yaml
 from dateutil.parser import ParserError, parse
 from dojson.errors import IgnoreItem, IgnoreKey
 from dojson.utils import filter_values, flatten, force_list
@@ -27,6 +30,7 @@ from cds_migrator_kit.rdm.records.load.entities.split_entries import (
     EP_APPROVAL_REPORT_NUMBER_RE,
 )
 from cds_migrator_kit.rdm.records.transform.config import (
+    AUTOMATIC_KEYWORD_SCHEMES,
     CONTROLLED_SUBJECTS_SCHEMES,
     EXPERIMENTS_AS_STUDIES,
     IDENTIFIERS_SCHEMES_TO_DROP,
@@ -105,6 +109,50 @@ def created(self, key, value):
         return datetime.date.today().isoformat()
 
 
+@functools.lru_cache(maxsize=1)
+def cds_controlled_subjects():
+    """The CDS controlled subjects (lowercased -> canonical), from the cds-rdm vocabulary."""
+    path = (
+        importlib.resources.files("cds_rdm")
+        / "app_data"
+        / "vocabularies"
+        / "subjects_cds.yaml"
+    )
+    with path.open() as fp:
+        return {subject["id"].lower(): subject["id"] for subject in yaml.safe_load(fp)}
+
+
+_license_ids = None
+
+
+def existing_license_ids():
+    """The ids of the licenses vocabulary of the instance (cached).
+
+    Returns None when the vocabulary cannot be read (no database), in which case
+    the licenses are not validated.
+    """
+    global _license_ids
+    if _license_ids is None:
+        from flask import has_app_context
+        from invenio_db import db
+        from sqlalchemy import text
+
+        if not has_app_context():
+            return None
+        try:
+            rows = db.session.execute(
+                text(
+                    "select json->>'id' from vocabularies_metadata "
+                    "where json->'type'->>'id'='licenses'"
+                )
+            ).fetchall()
+        except Exception:
+            db.session.rollback()
+            return None
+        _license_ids = {row[0] for row in rows} or None
+    return _license_ids
+
+
 @model.over("subjects", "(^6931_)|(^650[12_][7_])|(^653[12_]_)|(^695__)|(^694__)")
 @require(["a"])
 @for_each_value
@@ -136,6 +184,38 @@ def subjects(self, key, value):
     # subject
     val_a = value.get("a", "")
 
+    if key.startswith("65027") and (val_a or value.get("b")):
+        # A subject term in 65027a/b: when it is in the CDS controlled vocabulary it
+        # is migrated like a 65017a (curators), any other term is flagged for review
+        # (it will be corrected or moved to the keywords).
+        # the scheme ($2) is read so that it is not reported as a missing rule
+        value.get("2"), value.get("9")
+        controlled = cds_controlled_subjects()
+        terms = [
+            term.strip()
+            for term in (
+                *(force_list(val_a) or ()),
+                *(force_list(value.get("b")) or ()),
+            )
+            if term and term.strip()
+        ]
+        unknown = [term for term in terms if term.lower() not in controlled]
+        if unknown:
+            raise UnexpectedValue(
+                message="Subject not in the CDS controlled vocabulary",
+                field=key,
+                subfield="a" if val_a else "b",
+                value=unknown,
+            )
+        for term in terms:
+            try:
+                subjects(
+                    self, "65017", {"a": controlled[term.lower()], "2": "SzGeCERN"}
+                )
+            except IgnoreKey:
+                pass
+        raise IgnoreKey("subjects")
+
     subfield = "2" if "2" in value else "9"
     scheme = value.get("2", "")
     if not scheme:
@@ -152,6 +232,10 @@ def subjects(self, key, value):
     scheme = scheme.lower()
     if scheme in KEYWORD_SCHEMES_TO_DROP:
         raise IgnoreKey("subjects")
+    if scheme in AUTOMATIC_KEYWORD_SCHEMES:
+        # the keyword was assigned automatically (e.g. bibclassify): keep the
+        # keyword, drop the information about how it was assigned
+        scheme = ""
 
     is_keyword_field = any(
         [key.startswith(x) for x in ["653", "693", "695", "694", "65027"]]
@@ -208,7 +292,9 @@ def subjects(self, key, value):
                     "subject": subject_value,
                     # "scheme": "CERN", # scheme not accepted when ID is supplied
                 }
-                _subjects.append(subject)
+                # the same term can come from 65017a and 65027b
+                if subject not in _subjects:
+                    _subjects.append(subject)
                 self["subjects"] = _subjects
             raise IgnoreKey("subjects")
 
@@ -772,6 +858,20 @@ def licenses(self, key, value):
 
     if is_standard_license:
         license_id = license_id.replace(" ", "-").lower()
+        known_ids = existing_license_ids()
+        if known_ids is not None and license_id not in known_ids:
+            # without this the record would fail at the load stage with an
+            # unreadable "'NoneType' object has no attribute 'id'"
+            raise UnexpectedValue(
+                message=(
+                    f"License '{value.get('a')}' is stored incorrectly: it is not "
+                    "a known license (a version is probably missing, e.g. CC-BY-4.0). "
+                    "Please correct it in 540__a."
+                ),
+                field=key,
+                subfield="a",
+                value=value.get("a"),
+            )
         _license = {"id": license_id}
     else:
         if is_arxiv:
@@ -1016,6 +1116,18 @@ def related_identifiers_787(self, key, value):
         "related video": {
             "relation_type": {"id": "references"},
             "resource_type": {"id": "video"},
+        },
+        "companion paper": {
+            "relation_type": {"id": "references"},
+            "resource_type": {"id": "publication-article"},
+        },
+        "book chapter": {
+            "relation_type": {"id": "references"},
+            "resource_type": {"id": "publication-section"},
+        },
+        "dataset": {
+            "relation_type": {"id": "documents"},
+            "resource_type": {"id": "dataset"},
         },
         "talk": {
             # Used for when an article has a related video of a talk where that article is explained/demonstrated
@@ -1296,6 +1408,29 @@ def validate_inspire_identifier(id_value, key):
         raise UnexpectedValue(
             "Invalid INSPIRE identifier", field=key, subfield="a", stage="transform"
         )
+
+
+def validate_cds_recid(recid, key, subfield="b"):
+    """Validate that ``recid`` is a CDS record id (digits only).
+
+    Some records have free text in the subfield that should hold the recid (e.g.
+    a "Comments: 24 pages, ..." in 962__b). It would otherwise only fail when the
+    record is loaded, with a generic "Invalid CDS identifier" on the related
+    identifiers, so it is reported here with the field it comes from.
+    """
+    if isinstance(recid, str) and re.fullmatch(r"\d+", recid.strip()):
+        return
+    raise UnexpectedValue(
+        message=(
+            f"{key}{subfield} should contain only the CDS record id, but it "
+            f"contains text: the text must be removed or moved to a note/comment "
+            f"field of the record"
+        ),
+        field=key,
+        subfield=subfield,
+        value=recid,
+        stage="transform",
+    )
 
 
 def _format_date(dt, with_day=True):

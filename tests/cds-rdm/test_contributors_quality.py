@@ -138,3 +138,40 @@ class TestExtractJsonContributorIdsOtherSources:
             {"0": ["AUTHOR|(CDS)98765", "AUTHOR|(CDS)98765"]}
         )
         assert ids == [{"identifier": "98765", "scheme": "cds"}]
+
+    def test_orcid_in_k_is_read_when_j_is_configured(self):
+        """An ORCiD in 100__k/700__k is migrated like one in 100__j/700__j."""
+        orcid = {"identifier": "0000-0002-1825-0097", "scheme": "orcid"}
+        assert extract_json_contributor_ids({"k": "0000-0002-1825-0097"}, "j") == [
+            orcid
+        ]
+        assert extract_json_contributor_ids(
+            {"k": "ORCID:0000-0002-1825-0097"}, "j"
+        ) == [orcid]
+
+    def test_same_orcid_in_j_and_k_not_repeated(self):
+        """The same ORCiD in both subfields is stored once."""
+        ids = extract_json_contributor_ids(
+            {"j": "0000-0002-1825-0097", "k": "0000-0002-1825-0097"}, "j"
+        )
+        assert len(ids) == 1
+
+    def test_jacow_in_k_ignored_and_other_values_flagged(self):
+        """JACoW values in k are dropped, any other non-ORCiD value is an error."""
+        assert extract_json_contributor_ids({"k": "JACoW-00012345"}, "j") == []
+        with pytest.raises(UnexpectedValue):
+            extract_json_contributor_ids({"k": "not-an-orcid"}, "j")
+
+    def test_different_orcids_in_j_and_k_flagged(self):
+        """Two different ORCiDs across j and k cannot be resolved automatically."""
+        with pytest.raises(UnexpectedValue):
+            extract_json_contributor_ids(
+                {"j": "0000-0002-1825-0097", "k": "0000-0001-5109-3700"}, "j"
+            )
+
+    def test_non_orcid_in_j_ignored_when_k_is_configured(self):
+        """Subfield j can hold other identifiers (e.g. CCID) in models that read k."""
+        assert extract_json_contributor_ids({"j": "CCID-721143"}, "k") == []
+        assert extract_json_contributor_ids({"j": "0000-0002-1825-0097"}, "k") == [
+            {"identifier": "0000-0002-1825-0097", "scheme": "orcid"}
+        ]

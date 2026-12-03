@@ -29,7 +29,7 @@ from cds_migrator_kit.transform.xml_processing.rules.base import (
 from ...config import is_correction_material, udc_pattern
 from ...models.base_publication_record import rdm_base_publication_model as model
 from .base import licenses as _base_licenses
-from .base import normalize
+from .base import normalize, validate_cds_recid
 
 
 @model.over("isbns", "^020__", override_tag=True)
@@ -180,6 +180,36 @@ def abbreviation(self, key, value):
     }
 
 
+# the ROR and the funder DOI of the European Commission
+EC_FUNDER_IDENTIFIERS = {"00k4n6c32", "10.13039/501100000780"}
+
+
+_award_ids = None
+
+
+def existing_award_ids():
+    """The ids of the awards vocabulary of the instance (cached).
+
+    Returns None when it cannot be read (no database): the awards are then not
+    validated.
+    """
+    global _award_ids
+    if _award_ids is None:
+        from flask import has_app_context
+        from invenio_db import db
+        from sqlalchemy import text
+
+        if not has_app_context():
+            return None
+        try:
+            rows = db.session.execute(text("select pid from award_metadata")).fetchall()
+        except Exception:
+            db.session.rollback()
+            return None
+        _award_ids = {row[0] for row in rows} or None
+    return _award_ids
+
+
 @model.over("funding", "(^536__)")
 def funding(self, key, value):
     """Translates funding information."""
@@ -204,10 +234,50 @@ def funding(self, key, value):
             raise UnexpectedValue(
                 "Multiple grant numbers must be in separate tag", field=key, value=value
             )
-        award = {
-            "award": {"id": f"00k4n6c32::{_grant_number}"},
-            "funder": {"id": "00k4n6c32"},
-        }
+        # the funder is the European Commission unless 536__a names another one
+        # by a link to its ROR or its funder DOI, e.g. "Partnership for Advanced
+        # Computing in Europe, https://ror.org/038j4hz26" or "Schweizerischer
+        # Nationalfonds ..., http://dx.doi.org/10.13039/501100001711". Such a
+        # funder is not in our vocabulary, so it is stored as a custom funding
+        # entry (values given directly).
+        funder_link = re.search(
+            r"[,\s]*https?://\S*?(?:ror\.org/([0-9a-z]{9})|(10\.13039/\d+))\S*",
+            programme or "",
+            re.IGNORECASE,
+        )
+        funder_identifier = (
+            funder_link and (funder_link.group(1) or funder_link.group(2)).lower()
+        )
+        if funder_identifier and funder_identifier not in EC_FUNDER_IDENTIFIERS:
+            funder_name = (programme[: funder_link.start()]).strip(" ,")
+            award = {
+                "funder": {"name": funder_name},
+                "award": {
+                    "title": {"en": _funding or funder_name},
+                    "number": _grant_number,
+                },
+            }
+        else:
+            award = {
+                "award": {"id": f"00k4n6c32::{_grant_number}"},
+                "funder": {"id": "00k4n6c32"},
+            }
+            known_awards = existing_award_ids()
+            if known_awards is not None and award["award"]["id"] not in known_awards:
+                # without this the record would fail at the load stage
+                raise UnexpectedValue(
+                    message=(
+                        f"Funding '{programme}' with the grant number "
+                        f"'{value.get('c')}' is not in the CDS awards (it is read "
+                        "as a European Commission award). Please consider whether "
+                        "adding this funder/award makes sense in the CERN context, "
+                        "or whether it should be added as a custom (one-off) value "
+                        "for this record only."
+                    ),
+                    field=key,
+                    subfield="c",
+                    value=value,
+                )
         if award not in awards:
             awards.append(award)
         self["funding"] = awards
@@ -237,11 +307,67 @@ def status(self, key, value):
     raise IgnoreKey("_approval")
 
 
+class _WithReplacedValues:
+    """Read-only view of a MARC field with some subfield values replaced."""
+
+    def __init__(self, field, replaced):
+        self._field = field
+        self._replaced = replaced
+
+    def get(self, key, default=None):
+        """Value of the subfield."""
+        if key in self._replaced:
+            self._field.get(key)  # keeps the subfield marked as read
+            return self._replaced[key]
+        return self._field.get(key, default)
+
+    def __getitem__(self, key):
+        """Value of the subfield."""
+        if key in self._replaced:
+            return self._replaced[key]
+        return self._field[key]
+
+    def __contains__(self, key):
+        return key in self._field
+
+    def __repr__(self):
+        return repr(self._field)
+
+
 @model.over("custom_fields", "(^773__)")
 def journal(self, key, value):
     """Translates journal fields."""
     _custom_fields = self.get("custom_fields", {})
     journal_fields = _custom_fields.get("journal:journal", {})
+
+    # A subfield repeated in one 773 (dojson returns a tuple). Identical copies
+    # carry the same information and are reduced to one value, different values
+    # are ambiguous and flagged for the curators in plain words.
+    replaced = {}
+    for subfield, label in (
+        ("p", "journal title"),
+        ("v", "volume"),
+        ("n", "issue"),
+        ("y", "year"),
+    ):
+        repeated = value.get(subfield)
+        if isinstance(repeated, (list, tuple)):
+            distinct = list(dict.fromkeys(str(v).strip() for v in repeated))
+            if len(distinct) > 1:
+                raise UnexpectedValue(
+                    f"The {label} is given more than once with different values "
+                    f"({', '.join(distinct)}) in the same 773 field. "
+                    f"Please keep only the correct one in 773__{subfield}.",
+                    subfield=subfield,
+                    field=key,
+                    value=value,
+                )
+            replaced[subfield] = distinct[0]
+
+    if replaced:
+        # the parsed record is read-only, so the reduced values are layered on top
+        value = _WithReplacedValues(value, replaced)
+
     year = StringValue(value.get("y", "")).parse()
     conference_url = StringValue(value.get("u", "")).parse()
 
@@ -598,6 +724,8 @@ def related_identifiers(self, key, value):
         raise IgnoreKey("related_identifiers")
 
     recid = value.get("b")
+    if recid:
+        validate_cds_recid(recid, key)
     artid = value.get("k", "")
     try:
         conference = value.get("n", "").lower().strip()

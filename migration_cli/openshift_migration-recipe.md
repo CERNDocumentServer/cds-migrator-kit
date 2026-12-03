@@ -63,6 +63,7 @@ communities:
 ```
 
 - Write the queries **without** the standard exclusions: the script appends `-690C_:SCICOM -595:*ARCHIVE* -980:ANNOUNCEMENT -980:DELETED -980:HIDDEN -980__a:DUMMY -690C_:movingimages -970__b:MERGE-* -980:GREYBOOK`. `-980__c:MIGRATED` is not excluded on purpose, some records belong to several communities.
+- **Temporary, until January 2027:** the script also excludes `-595__a:SPSARCHIVE -595__a:LEPARCHIVE` (`TEMPORARY_DUMP_EXCLUSIONS` in `collection_migration.py`), as the curators are still working on those records. Records tagged only `595__a:PSARCHIVE` are migrated. Remove the constant after that, the next dump will pick the excluded records up.
 - The transformation model of the collection can use these `queries` too, so the dump and the model match the same records: see `conf_query` in `cds_migrator_kit/rdm/readme_models.md`. If the model has its own `__query__`, keep it in line with the queries of the configuration when you change one.
 - Each query is dumped to its own files, named after its `dump_file_prefix` (**mandatory**). The prefixes must differ between queries (one may start another, e.g. `clic_notes` and `clic_notes_dp`).
 - `prepare` (duplicates analysis) searches the records of **all** the `queries` together. It drops `-980:DELETED -980:HIDDEN -980__c:MIGRATED -980__a:DUMMY` from them if present, so deleted, hidden and already migrated records, which duplicates are redirected to, are searched too. Nothing to set; `analyze_query` is only an optional override.

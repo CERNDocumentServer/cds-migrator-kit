@@ -25,6 +25,7 @@ from psycopg2.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 
 from cds_migrator_kit.errors import ManualImportRequired
+from cds_migrator_kit.rdm.records.load.messages import load_error_message
 from cds_migrator_kit.rdm.records.transform.config import CORRECTION_MATERIAL_TERMS
 from cds_migrator_kit.rdm.records.transform.entities.parent import RecordParent
 from cds_migrator_kit.rdm.records.transform.entities.record import RecordEntry
@@ -254,6 +255,34 @@ class RecordLoad:
         record.access = access_dict
         uow.register(RecordCommitOp(record))
 
+    def _format_validation_errors(self, errors):
+        """Describe the validation errors by their field, messages and value only.
+
+        The whole record body is deliberately left out: it is huge and the
+        offending value is enough to find the problem.
+        """
+        missing = object()
+
+        def value_at(path):
+            value = self.record_entry.body
+            for part in path.split("."):
+                try:
+                    value = value[int(part)] if isinstance(value, list) else value[part]
+                except (KeyError, IndexError, ValueError, TypeError):
+                    return missing
+            return value
+
+        lines = []
+        for error in errors:
+            field = error.get("field", "")
+            messages = "; ".join(map(str, error.get("messages", [])))
+            value = value_at(field) if field else missing
+            line = f"{field}: {messages}"
+            if value is not missing:
+                line += f" (value: {value!r})"
+            lines.append(line)
+        return "; ".join(lines)
+
     def assign_rep_numbers(self, draft):
         """Mint ``cdsrn`` PIDs for this draft's report-number identifiers."""
         if not self.is_public_record:
@@ -310,10 +339,10 @@ class RecordLoad:
             except (UniqueViolation, IntegrityError) as e:
                 raise ManualImportRequired(message=str(e))
             except Exception as e:
-                raise ManualImportRequired(message=str(e))
+                raise ManualImportRequired(message=load_error_message(e))
             if draft.errors:
                 raise ManualImportRequired(
-                    message=f"{str(draft.errors)}: {str(self.record_entry.body)}",
+                    message=self._format_validation_errors(draft.errors),
                     field="validation",
                     stage="load",
                     recid=self.record_entry.recid,

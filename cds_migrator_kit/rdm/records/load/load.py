@@ -38,6 +38,7 @@ from cds_migrator_kit.errors import (
     RecordFlaggedCuration,
     UnexpectedValue,
 )
+from cds_migrator_kit.rdm.records.load.messages import relation_error_message
 from cds_migrator_kit.rdm.records.transform.entities.migration import MigrationEntry
 
 from .entities.parent import ParentLoad
@@ -328,7 +329,16 @@ class CDSMigrationEntryLoad(Load):
             self.migration_logger.finalise_record(recid)
         except (UnexpectedValue, ManualImportRequired, GrantCreationError) as e:
             self.migration_logger.add_log(e, record=entry)
-        except (CDSMigrationException, ValidationError, InvalidRelationValue) as e:
+        except InvalidRelationValue as e:
+            exc = ManualImportRequired(
+                message=self._relation_error_message(e),
+                field="validation",
+                stage="load",
+                recid=recid,
+                priority="warning",
+            )
+            self.migration_logger.add_log(exc, record=entry)
+        except (CDSMigrationException, ValidationError) as e:
             exc = ManualImportRequired(
                 message=str(e),
                 field="validation",
@@ -346,6 +356,11 @@ class CDSMigrationEntryLoad(Load):
                 priority="warning",
             )
             self.migration_logger.add_log(exc, record=entry)
+
+    @staticmethod
+    def _relation_error_message(error):
+        """Describe an unknown vocabulary value in words a curator understands."""
+        return relation_error_message(error)
 
     def _cleanup(self, *args, **kwargs):
         """Post migration process."""

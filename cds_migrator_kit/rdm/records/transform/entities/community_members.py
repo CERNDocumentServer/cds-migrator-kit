@@ -138,7 +138,14 @@ class CommunityMembersCheck:
         collection are not part of the dump: they are the few instance-wide
         curators, who must not become community members.
         """
-        collections = self.restrictions["edit"]
+        edit = self.restrictions["edit"]
+        # The dump groups the roles as ``{"any_collection": [...], "collections":
+        # {<collection>: [...]}}``. Only the roles of the record's own
+        # collections are checked: ``any_collection`` are the instance-wide
+        # curators. A flat ``{<collection>: [...]}`` dump is still accepted.
+        collections = (
+            edit["collections"] if isinstance(edit.get("collections"), dict) else edit
+        )
         roles = [role for roles in collections.values() for role in roles]
         self._check_missing_community_members(
             roles,

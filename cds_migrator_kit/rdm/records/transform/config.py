@@ -74,6 +74,10 @@ RECOGNISED_KEYWORD_SCHEMES = [
     "jacow",
 ]
 KEYWORD_SCHEMES_TO_DROP = ["proquest", "disxa", "inspeq", "jinr"]
+# Markers (e.g. 695__9) saying that the keyword was assigned automatically from the
+# occurrences in the fulltext, not by a human. The curators confirmed the marker can be
+# dropped: the keyword is migrated, without a scheme.
+AUTOMATIC_KEYWORD_SCHEMES = ["bibclassify"]
 
 ALLOWED_THESIS_COLLECTIONS = [
     "thesis",

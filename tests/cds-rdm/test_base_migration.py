@@ -18,6 +18,7 @@ from cds_migrator_kit.rdm.records.transform.xml_processing.rules.base import (
     corporate_author,
     created,
     licenses,
+    related_identifiers_787,
     report_number,
     series_information,
     subjects,
@@ -388,6 +389,80 @@ class TestSubjects:
         # If IgnoreKey was raised, subject should not be added
         assert "Some subject" in [s.get("subject") for s in record.get("subjects", [])]
 
+    def test_subjects_automatic_keyword_marker_dropped(self):
+        """A bibclassify marker in 695__9 is dropped, the keyword is kept."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(record, "695__", {"a": "black hole", "9": "bibclassify"})
+        assert record["subjects"] == [{"subject": "black hole"}]
+
+    def test_subjects_unknown_695_scheme_still_flagged(self):
+        """Other unrecognised schemes in 695__9 are still flagged for review."""
+        with pytest.raises(UnexpectedValue):
+            subjects({}, "695__", {"a": "black hole", "9": "somethingelse"})
+
+    def test_subjects_65027b_in_controlled_vocabulary(self):
+        """A 65027b term of the CDS list is migrated like a 65017a."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(record, "65027", {"2": "arXiv", "b": "astrophysics and astronomy"})
+        assert record["subjects"] == [
+            {
+                "id": "Astrophysics and Astronomy",
+                "subject": "Astrophysics and Astronomy",
+            }
+        ]
+
+    def test_subjects_65027b_not_repeated_with_65017a(self):
+        """The same term from 65017a and 65027b is added once."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(record, "65017", {"a": "Condensed Matter", "2": "SzGeCERN"})
+        with pytest.raises(IgnoreKey):
+            subjects(record, "65027", {"2": "arXiv", "b": "Condensed Matter"})
+        assert len(record["subjects"]) == 1
+
+    def test_subjects_65027b_outside_vocabulary_flagged(self):
+        """A 65027b term not in the CDS list is flagged and nothing is added."""
+        record = {}
+        with pytest.raises(UnexpectedValue):
+            subjects(record, "65027", {"2": "arXiv", "b": "cond-mat.str-el"})
+        assert "subjects" not in record
+
+    def test_subjects_65027a_in_controlled_vocabulary(self):
+        """A 65027a term of the CDS list is migrated like a 65017a."""
+        record = {}
+        with pytest.raises(IgnoreKey):
+            subjects(
+                record, "65027", {"2": "arXiv", "a": "Particle Physics - Experiment"}
+            )
+        assert record["subjects"] == [
+            {
+                "id": "Particle Physics - Experiment",
+                "subject": "Particle Physics - Experiment",
+            }
+        ]
+
+    def test_subjects_65027a_outside_vocabulary_flagged(self):
+        """A 65027a term not in the CDS list is flagged and nothing is added."""
+        record = {}
+        with pytest.raises(UnexpectedValue):
+            subjects(record, "65027", {"2": "arXiv", "a": "hep-th"})
+        assert "subjects" not in record
+
+    def test_subjects_65027_scheme_is_read(self):
+        """The scheme of 65027 is read, so it is not reported as a missing rule."""
+        read = []
+
+        class Tracked(dict):
+            def get(self, k, *a):
+                read.append(k)
+                return super().get(k, *a)
+
+        with pytest.raises(IgnoreKey):
+            subjects({}, "65027", Tracked({"2": "arXiv", "b": "Condensed Matter"}))
+        assert "2" in read
+
 
 class TestCreated:
     """Test created (status_week_date) function from base.py."""
@@ -520,3 +595,78 @@ class TestReportNumber:
             if id_item["scheme"] == "arxiv"
         ]
         assert any("arXiv:" in arxiv_id for arxiv_id in arxiv_ids)
+
+
+class TestRelatedIdentifiers787:
+    """Test related_identifiers_787 function from base.py."""
+
+    def test_dataset_is_metadata_for(self):
+        """A 7870_i 'Dataset' relation is mapped to documents."""
+        result = related_identifiers_787(
+            {}, "7870_", [{"i": "Dataset", "w": "https://cds.cern.ch/record/123"}]
+        )
+        assert result == [
+            {
+                "identifier": "123",
+                "scheme": "cds",
+                "relation_type": {"id": "documents"},
+                "resource_type": {"id": "dataset"},
+            }
+        ]
+
+    def test_book_chapter_references_a_book_chapter(self):
+        """A 7870_i 'Book Chapter' relation (record 343952) is mapped."""
+        result = related_identifiers_787(
+            {},
+            "7870_",
+            [
+                {
+                    "i": "Book Chapter",
+                    "r": "Multiscale Methods in Quantum Mechanics, pp 69-81",
+                    "w": "2932508",
+                }
+            ],
+        )
+        assert result == [
+            {
+                "identifier": "2932508",
+                "scheme": "cds",
+                "relation_type": {"id": "references"},
+                "resource_type": {"id": "publication-section"},
+            }
+        ]
+
+    def test_companion_paper_references_an_article(self):
+        """A 7870_i 'Companion paper' relation (record 2743187) is mapped."""
+        result = related_identifiers_787(
+            {},
+            "7870_",
+            [{"i": "Companion paper", "r": "arXiv:2010.15130", "w": "2743188"}],
+        )
+        assert result == [
+            {
+                "identifier": "2743188",
+                "scheme": "cds",
+                "relation_type": {"id": "references"},
+                "resource_type": {"id": "publication-article"},
+            }
+        ]
+
+
+class TestLicensesNotInVocabulary:
+    """A license that is not in the vocabulary is reported clearly."""
+
+    def test_unversioned_license_is_flagged(self, monkeypatch):
+        """An unversioned CC license is flagged instead of failing at load."""
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules import base
+
+        monkeypatch.setattr(base, "existing_license_ids", lambda: {"cc-by-4.0"})
+        with pytest.raises(UnexpectedValue, match="stored incorrectly"):
+            licenses({}, "540__", [{"a": "CC BY"}])
+
+    def test_known_license_passes(self, monkeypatch):
+        """A license of the vocabulary is migrated."""
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules import base
+
+        monkeypatch.setattr(base, "existing_license_ids", lambda: {"cc-by-4.0"})
+        assert licenses({}, "540__", [{"a": "CC BY 4.0"}]) == [{"id": "cc-by-4.0"}]

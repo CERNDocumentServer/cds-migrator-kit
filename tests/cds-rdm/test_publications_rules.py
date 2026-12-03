@@ -805,6 +805,31 @@ class TestJournal:
         assert result["journal:journal"]["pages"] == "10-12"
         assert erratum.not_accessed_keys.isdisjoint({"p", "n", "v", "c", "m"})
 
+    def test_773_y_repeated_identical_is_reduced(self):
+        """The same year given twice (record 1605357) is taken once."""
+        result = journal(
+            {},
+            "773__",
+            {"p": "Phys. Lett. B", "v": "728", "y": ("2014", "2014")},
+        )
+        assert result["journal:journal"]["title"] == "Phys. Lett. B"
+
+    def test_773_y_repeated_identical_in_parsed_field(self):
+        """The parsed (read-only) field of record 1605357 is handled."""
+        from cds_dojson.utils import MementoDict
+
+        field = MementoDict(
+            [("p", "Phys. Lett. B"), ("v", "728"), ("y", "2014"), ("y", "2014")]
+        )
+        result = journal({}, "773__", field)
+        assert result["journal:journal"]["title"] == "Phys. Lett. B"
+        assert field.not_accessed_keys.isdisjoint({"p", "v", "y"})
+
+    def test_773_y_repeated_different_flagged_clearly(self):
+        """Different years in one 773 are flagged with a readable message."""
+        with pytest.raises(UnexpectedValue, match="year is given more than once"):
+            journal({}, "773__", {"p": "Phys. Lett. B", "y": ("2013", "2014")})
+
     def test_773_c_repeated_raises_for_curation(self):
         """A repeated 773__c (a tuple) is ambiguous and flagged for curation.
 
@@ -1584,3 +1609,109 @@ class TestTranslatedDescription:
     def test_only_b_is_kept_unformatted(self):
         result = translated_description({}, "590__", {"b": "Un long résumé"})
         assert result[0]["description"] == "Un long résumé"
+
+
+class TestRelatedIdentifiers962:
+    """The 962__b of the research rules must hold only the CDS record id."""
+
+    def test_962b_recid_is_a_cds_identifier(self):
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
+            related_identifiers,
+        )
+
+        result = related_identifiers({"custom_fields": {}}, "962__", {"b": "836243"})
+        assert result[0]["identifier"] == "836243"
+        assert result[0]["scheme"] == "cds"
+
+    def test_962b_comment_is_reported_with_its_field(self):
+        """Text in 962__b (record 1643591) is flagged with a clear message."""
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
+            related_identifiers,
+        )
+
+        comment = (
+            "Comments: 24 pages, contribution to the proceedings of String-math 2013"
+        )
+        with pytest.raises(UnexpectedValue) as exc:
+            related_identifiers({"custom_fields": {}}, "962__", {"b": comment})
+        assert exc.value.field == "962__"
+        assert exc.value.subfield == "b"
+        assert exc.value.value == comment
+        assert "only the CDS record id" in exc.value.message
+
+
+class TestFunding536:
+    """Test the funder of the funding rule (536__)."""
+
+    @staticmethod
+    def _known_awards(monkeypatch, ids):
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules import research
+
+        monkeypatch.setattr(research, "existing_award_ids", lambda: ids)
+
+    @staticmethod
+    def _funding(value):
+        from dojson.errors import IgnoreKey
+
+        from cds_migrator_kit.rdm.records.transform.xml_processing.rules.research import (
+            funding,
+        )
+
+        record = {}
+        with pytest.raises(IgnoreKey):
+            funding(record, "536__", value)
+        return record["funding"]
+
+    def test_default_funder_is_the_european_commission(self, monkeypatch):
+        """A programme without a ROR is a European Commission award."""
+        self._known_awards(monkeypatch, {"00k4n6c32::227579"})
+        assert self._funding({"a": "FP7", "f": "EUCARD", "c": "227579"}) == [
+            {"award": {"id": "00k4n6c32::227579"}, "funder": {"id": "00k4n6c32"}}
+        ]
+
+    def test_other_funder_with_ror_is_custom(self):
+        """A funder with a ROR other than the EC is stored as a custom entry."""
+        value = {
+            "a": "Partnership for Advanced Computing in Europe, https://ror.org/038j4hz26",
+            "c": "2021240051",
+        }
+        assert self._funding(value) == [
+            {
+                "funder": {"name": "Partnership for Advanced Computing in Europe"},
+                "award": {
+                    "title": {"en": "Partnership for Advanced Computing in Europe"},
+                    "number": "2021240051",
+                },
+            }
+        ]
+
+    def test_other_funder_with_funder_doi_is_custom(self):
+        """A funder given by its funder DOI is also stored as a custom entry."""
+        value = {
+            "a": "Schweizerischer Nationalfonds zur Förderung der Wissenschaftlichen Forschung, http://dx.doi.org/10.13039/501100001711",
+            "c": "185723",
+        }
+        name = "Schweizerischer Nationalfonds zur Förderung der Wissenschaftlichen Forschung"
+        assert self._funding(value) == [
+            {
+                "funder": {"name": name},
+                "award": {"title": {"en": name}, "number": "185723"},
+            }
+        ]
+
+    def test_unknown_award_is_flagged_for_curators(self, monkeypatch):
+        """An award not in the vocabulary is flagged with a clear message."""
+        self._known_awards(monkeypatch, {"00k4n6c32::951754"})
+        with pytest.raises(UnexpectedValue, match="one-off"):
+            self._funding({"a": "Spanish FPI", "c": "PRE2020-094163"})
+
+    def test_ec_funder_doi_stays_in_the_vocabulary(self, monkeypatch):
+        """The funder DOI of the European Commission is the vocabulary funder."""
+        self._known_awards(monkeypatch, None)
+        value = {
+            "a": "European Commission, http://dx.doi.org/10.13039/501100000780",
+            "c": "654168",
+        }
+        assert self._funding(value) == [
+            {"award": {"id": "00k4n6c32::654168"}, "funder": {"id": "00k4n6c32"}}
+        ]

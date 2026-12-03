@@ -178,33 +178,40 @@ def extract_json_contributor_ids(info, orcid_subfield="k"):
             if identifier not in ids:
                 ids.append(identifier)
 
-    author_orcid = info.get(orcid_subfield)
+    # Curators: an ORCiD stored in 100__k/700__k must be migrated like one in
+    # 100__j/700__j (JACoW values are ignored, anything else is flagged), so
+    # both subfields are read, the configured one first.
+    other_subfield = "k" if orcid_subfield == "j" else "j"
+    author_orcid = [v for v in force_list(info.get(orcid_subfield)) or [] if v]
+    for val in force_list(info.get(other_subfield)) or []:
+        # Subfield k always holds ORCiDs, so it is checked strictly. Subfield j
+        # can hold other identifiers (e.g. CCID-...) in the models that read k,
+        # so there only real ORCiDs are picked up and the rest is left alone.
+        if val and (
+            other_subfield == "k" or idutils.is_orcid(val.replace("ORCID:", ""))
+        ):
+            author_orcid.append(val)
+
     if author_orcid:
         # If there are multiple ORCiDs (or ORCiD-like identifiers) they will be in a tuple
         # We need to make sure the tuple only has one actual ORCiD. It can have other non-ORCiD
         # identifiers, which we will skip/ignore if they are JACoW identifiers and error otherwise.
-        if isinstance(author_orcid, tuple):
-            orcid_seen = False
-            for val in author_orcid:
-                new_id = format_author_orcid(val)
-                if new_id is None:
-                    # ID was a skippable non-ORCiD value
-                    continue
+        orcid_seen = False
+        for val in author_orcid:
+            new_id = format_author_orcid(val)
+            if new_id is None:
+                # ID was a skippable non-ORCiD value
+                continue
 
-                if new_id not in ids:
-                    if orcid_seen:
-                        raise UnexpectedValue(
-                            message="Multiple ORCID values found for a single author",
-                            value=author_orcid,
-                            stage="transform",
-                        )
+            if new_id not in ids:
+                if orcid_seen:
+                    raise UnexpectedValue(
+                        message="Multiple ORCID values found for a single author",
+                        value=author_orcid,
+                        stage="transform",
+                    )
 
-                    orcid_seen = True
-                    ids.append(new_id)
-        else:
-            new_id = format_author_orcid(author_orcid)
-            # new_id is None if it is a skippable non-ORCiD value
-            if new_id is not None and new_id not in ids:
+                orcid_seen = True
                 ids.append(new_id)
 
     inspire = info.get("i", "")

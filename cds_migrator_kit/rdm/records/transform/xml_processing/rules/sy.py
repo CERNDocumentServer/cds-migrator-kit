@@ -39,7 +39,7 @@ def resource_type(self, key, value):
         "article": {"id": "publication"},
         "itcerntalk": {"id": "presentation"},
         "intnotesypubl": {"id": "publication-technicalnote"},
-        "bookchapter": {"id": "publication-bookchapter"},
+        "bookchapter": {"id": "publication-section"},
         # todo newsletter
     }
     try:
