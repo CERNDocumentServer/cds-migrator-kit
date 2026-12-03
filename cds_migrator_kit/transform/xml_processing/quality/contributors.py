@@ -182,9 +182,15 @@ def extract_json_contributor_ids(info, orcid_subfield="k"):
     # 100__j/700__j (JACoW values are ignored, anything else is flagged), so
     # both subfields are read, the configured one first.
     other_subfield = "k" if orcid_subfield == "j" else "j"
-    author_orcid = []
-    for subfield in (orcid_subfield, other_subfield):
-        author_orcid.extend(v for v in force_list(info.get(subfield)) or [] if v)
+    author_orcid = [v for v in force_list(info.get(orcid_subfield)) or [] if v]
+    for val in force_list(info.get(other_subfield)) or []:
+        # Subfield k always holds ORCiDs, so it is checked strictly. Subfield j
+        # can hold other identifiers (e.g. CCID-...) in the models that read k,
+        # so there only real ORCiDs are picked up and the rest is left alone.
+        if val and (
+            other_subfield == "k" or idutils.is_orcid(val.replace("ORCID:", ""))
+        ):
+            author_orcid.append(val)
 
     if author_orcid:
         # If there are multiple ORCiDs (or ORCiD-like identifiers) they will be in a tuple
