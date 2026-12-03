@@ -127,7 +127,10 @@ APP_DEFAULT_SECURE_HEADERS["content_security_policy"] = {}
 CDS_MIGRATOR_KIT_BASE_TEMPLATE = "cds_migrator_kit_records/base.html"
 # Configuration overridden by env vars when deployed
 base_path = os.path.dirname(os.path.realpath(__file__))
-logs_dir = os.path.join(base_path, "tmp/logs/")
+# the logs are kept with the migration data, in migration_cli/tmp/logs of the checkout
+logs_dir = (
+    os.path.join(os.path.dirname(base_path), "migration_cli", "tmp", "logs") + os.sep
+)
 CDS_MIGRATOR_KIT_LOGS_PATH = (
     os.environ.get("INVENIO_CDS_MIGRATOR_KIT_LOGS_PATH") or logs_dir
 )

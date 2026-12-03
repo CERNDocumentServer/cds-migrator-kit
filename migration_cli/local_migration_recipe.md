@@ -150,7 +150,7 @@ The dumps change only when the legacy records change (f.e. when curators interve
 
 Nothing to set: `CDS_MIGRATOR_KIT_ENV` is `local` and the data root is `CDS_MIGRATOR_KIT_LOCAL_MIGRATION_ROOT` (`migration_cli/rdm-data` of the repository) by default in `migration_config.py`. To use another folder, export `INVENIO_CDS_MIGRATOR_KIT_MIGRATION_ROOT` with an absolute path, or a path relative to the repository root.
 
-The root holds `users/` and the collection folders. The configuration is read from `migration_cli/collections/` of the checkout (`INVENIO_CDS_MIGRATOR_KIT_COLLECTIONS_DIR` to change it). Logs and the records state file go to `INVENIO_CDS_MIGRATOR_KIT_LOGS_PATH` (default `cds_migrator_kit/tmp/logs/`).
+The root holds `users/` and the collection folders. The configuration is read from `migration_cli/collections/` of the checkout (`INVENIO_CDS_MIGRATOR_KIT_COLLECTIONS_DIR` to change it). Logs and the records state file go to `INVENIO_CDS_MIGRATOR_KIT_LOGS_PATH` (default `migration_cli/tmp/logs/`).
 
 ## 5. Migrate
 
