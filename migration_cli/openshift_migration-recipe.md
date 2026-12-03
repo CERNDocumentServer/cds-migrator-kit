@@ -114,7 +114,7 @@ All the commands are safe to re-run.
 
 - [ ] make sure the pod runs the latest cds-migrator-kit (the collection configuration is part of the image)
 - [ ] **TAKE THE DB BACKUP**
-- [ ] (optional) add the community to `INVENIO_CDS_COMMITTEE_APPROVAL_COMMUNITIES` (invenio config map) if needed
+- [ ] if the collection has EP approval records: enrol its community in committee approval from the admin panel
 - [ ] the pod needs `INVENIO_CDS_MIGRATOR_KIT_ENV` set to the environment (`dev`, `sandbox`, `prod`; `production` is accepted for `prod`)
 
 ## 6. Migrate (on the migration pod)
