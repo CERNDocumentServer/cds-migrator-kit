@@ -9,8 +9,10 @@
 
 from contextlib import contextmanager
 
+from cds_rdm.committee_approval_enrollments.utils import (
+    get_committee_approval_enrollment,
+)
 from cds_rdm.requests.committee_approval import APPRN_PID_TYPE, CommitteeApprovalRequest
-from flask import current_app
 from invenio_access.permissions import system_identity
 from invenio_db.uow import UnitOfWork
 from invenio_pidstore.errors import PIDAlreadyExists
@@ -93,8 +95,8 @@ class ApprovalRequestLoad:
         )
         self._mint_apprn_pid(restricted_record_state["latest_version_object_uuid"])
 
-    def _get_community_config(self, restricted_parent):
-        """Return the CDS_COMMITTEE_APPROVAL_COMMUNITIES config for the record."""
+    def _get_community_approval_enrollment(self, restricted_parent):
+        """Return the committee approval enrollment of the record's community."""
         default_community_id = restricted_parent.get("communities", {}).get("default")
         if not default_community_id:
             raise UnexpectedValue(
@@ -102,19 +104,17 @@ class ApprovalRequestLoad:
                 stage="load",
                 priority="critical",
             )
-        ep_config = current_app.config.get(
-            "CDS_COMMITTEE_APPROVAL_COMMUNITIES", {}
-        ).get(default_community_id)
-        if not ep_config:
+        enrollment = get_committee_approval_enrollment(default_community_id)
+        if not enrollment:
             raise UnexpectedValue(
                 message=(
                     f"Community {default_community_id} is not enrolled in "
-                    "CDS_COMMITTEE_APPROVAL_COMMUNITIES"
+                    "the committee approval workflow"
                 ),
                 stage="load",
                 priority="critical",
             )
-        return ep_config
+        return enrollment
 
     def _mint_apprn_pid(self, restricted_version_uuid):
         """Mint the APPRN PID."""
@@ -242,9 +242,9 @@ class ApprovalRequestLoad:
         expires_at = approval_request.parse_legacy_datetime(
             approval_request.waiting_entry.get("deadline")
         )
-        community_config = self._get_community_config(restricted_parent)
+        enrollment = self._get_community_approval_enrollment(restricted_parent)
         # Same source as cds-rdm's submit view — used in UI and email templates.
-        approval_label = community_config.get("label") or "Committee approval"
+        approval_label = enrollment.label or "Committee approval"
 
         with _create_without_submit(CommitteeApprovalRequest):
             request_item = current_requests_service.create(
@@ -254,7 +254,7 @@ class ApprovalRequestLoad:
                     "payload": {"approval_label": approval_label},
                 },
                 request_type=CommitteeApprovalRequest,
-                receiver={"group": community_config["referee_group"]},
+                receiver={"group": enrollment.referee_group},
                 creator=approval_request.resolve_user_by_email(
                     approval_request.waiting_entry.get("submitted_by"), "submitter"
                 ),
