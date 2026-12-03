@@ -151,15 +151,17 @@ It resets the `stats-bookmarks` index (with the index prefix of the environment)
 - [ ] merge the Puppet `qa` branch to `master` to activate the submissions/collections/search redirections
 - [ ] tag the migrated records as MIGRATED on old CDS (on `cds-migration-01`, needs the legacy Invenio):
 
-```shell
-ipython $S/collection_migration.py -- tag migrated --collection <TODO collection name>
-```
+  ```shell
+  python $S/collection_migration.py tag migrated --collection <TODO collection name>
+  ```
 
-  It searches the records of the dump (the `queries` of the collection with the standard exclusions), skips those already tagged and writes `/tmp/<TODO collection name>-migrated/<dump_file_prefix>_migrated_<N>.xml`, one set of files per query (500 records each, `--chunk-size` to change). Nothing is changed on the legacy system yet: the script prints the upload commands, run them as it says:
+  It searches the records of the dump (the `queries` of the collection with the standard exclusions), skips those already tagged and writes `/afs/cern.ch/project/cds/tmp/<TODO collection name>-migrated/<dump_file_prefix>_migrated_<N>.xml`, one set of files per query (500 records each, `--chunk-size` to change).
 
-```shell
-sudo -u apache /opt/cdsweb/bin/bibupload --append /tmp/<TODO collection name>-migrated/<dump_file_prefix>_migrated_<N>.xml
-```
+  Nothing is changed on the legacy system yet: the script prints the upload commands, run them as it says (also on `cds-migration-01`):
+
+  ```shell
+  sudo -u apache /opt/cdsweb/bin/bibupload --append /afs/cern.ch/project/cds/tmp/<TODO collection name>-migrated/<dump_file_prefix>_migrated_<N>.xml
+  ```
 
 ## Notes
 

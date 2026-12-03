@@ -339,7 +339,7 @@ def cmd_tag_migrated(ctx, args):
             "migrated`".format(exc, os.path.relpath(__file__))
         )
 
-    output = "/tmp/{}-migrated".format(ctx.conf["name"])
+    output = "/afs/cern.ch/project/cds/tmp/{}-migrated".format(ctx.conf["name"])
     _makedirs(output)
     for name in os.listdir(output):  # a stale file must not be uploaded again
         if name.endswith(".xml"):
