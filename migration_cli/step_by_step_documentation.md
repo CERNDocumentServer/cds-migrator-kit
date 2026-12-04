@@ -203,44 +203,13 @@ $ invenio migration stats run --filepath "path/to/file/of/rdm_records_state.json
 
 This will migrate only the raw statistic events. When all events are ingested to the new cluster then we will need to aggregate them.
 
-To do so, you need to run after you have set the correct bookmark for each event:
-
-on opensearch
+To do so, run (the live aggregation bookmarks are **never reset or moved**, do not delete the `stats-bookmarks` index):
 
 ```shell
-DELETE /cds-rdm-stats-bookmarks
-
-POST /cds-rdm-stats-bookmarks/_doc
-{
-  "date": "2000-06-26T15:56:05.755394",
-  "aggregation_type": "file-download-agg"
-}
-POST /cds-rdm-stats-bookmarks/_doc
-{
-  "date": "2000-06-26T15:56:05.755394",
-  "aggregation_type": "record-view-agg"
-}
-POST /cds-rdm-stats-bookmarks/_doc
-{
-  "date": "2000-06-26T15:56:05.755394",
-  "aggregation_type": "stats_reindex"
-}
+invenio migration stats aggregate --start-date 2000-01-01 --end-date <last day before the first live event>
 ```
 
-```
-from invenio_stats.tasks import aggregate_events
-
-start_date = '2000-01-01'
-end_date = '2024-12-01'
-
-aggregations = ["record-view-agg", "file-download-agg"]
-aggregate_events(aggregations)
-
-from invenio_rdm_records.services.tasks import reindex_stats
-stats_indices = [ "stats-record-view", "stats-file-download",]
-
-reindex_stats(stats_indices)
-```
+It aggregates `record-view-agg` and `file-download-agg` one month at a time with `update_bookmark=False`; no bookmark is changed, and the regular `reindex_stats` task reindexes the records whose stats changed. It can be re-run safely after an interruption. See the [OpenShift migration recipe](openshift_migration-recipe.md#7-statistics).
 
 visit https://migration-cds-rdm-dev.app.cern.ch for report
 
