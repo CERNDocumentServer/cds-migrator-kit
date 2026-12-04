@@ -957,6 +957,7 @@ def related_identifiers_787(self, key, value):
     """Translates related identifiers."""
     description = value.get("i", "").lower()
     recid = value.get("w")
+    title = value.get("t")
     new_id = {}
     rel_ids = self.get("related_identifiers", [])
     if recid and "https://cds.cern.ch/record/" in recid:
@@ -1069,6 +1070,13 @@ def related_identifiers_787(self, key, value):
             self["related_identifiers"] = rel_ids
     if new_id and new_id not in rel_ids:
         return new_id
+
+    if not recid and not report_number and title:
+        raise UnexpectedValue(
+            f"Related record only had a title (787[0_]_t) and no record ID or report number. Please add __w or __r. Title is {title}",
+            field=key,
+            value=value,
+        )
 
     raise IgnoreKey("related_identifiers")
 
