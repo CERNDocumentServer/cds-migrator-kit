@@ -16,6 +16,9 @@ IGNORE_SYSTEM_KEYS = {
     "852__c",  # holdings will be taken separately
     "852__h",  # holdings will be taken separately
     "030__a",  # From SIS: all 030__* fields can be ignored
+    "035__9",  # From SIS: all 035__* fields can be ignored
+    "035__a",  # From SIS: all 035__* fields can be ignored
+    "035__b",  # From SIS: all 035__* fields can be ignored
     "035__h",  # From SIS: all 035__* fields can be ignored
     "035__d",  # From SIS: all 035__* fields can be ignored
     "035__m",  # From SIS: all 035__* fields can be ignored

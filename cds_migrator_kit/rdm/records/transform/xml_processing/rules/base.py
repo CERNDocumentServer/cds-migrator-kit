@@ -528,7 +528,11 @@ def _pids(self, key, value):
         )
     is_doi_id = is_doi(identifier)
     is_handle_id = not is_doi_id and is_handle(identifier)
-    if not is_doi_id and is_handle_id and (scheme == "doi" or scheme == "urn/hdl"):
+    if (
+        not is_doi_id
+        and is_handle_id
+        and (scheme == "doi" or scheme == "urn/hdl" or scheme == "hdl")
+    ):
         scheme = "handle"
 
     if is_correction_material(qualifier):
@@ -573,8 +577,6 @@ def _pids(self, key, value):
         raise IgnoreKey("_pids")
 
     if scheme.upper() in PID_SCHEMES_TO_STORE_IN_IDENTIFIERS:
-        if scheme == "hdl":
-            scheme = "handle"
         ids = self.get("identifiers", [])
         ids.append({"scheme": scheme, "identifier": identifier})
         self["identifiers"] = ids
@@ -955,6 +957,7 @@ def related_identifiers_787(self, key, value):
     """Translates related identifiers."""
     description = value.get("i", "").lower()
     recid = value.get("w")
+    title = value.get("t")
     new_id = {}
     rel_ids = self.get("related_identifiers", [])
     if recid and "https://cds.cern.ch/record/" in recid:
@@ -1022,6 +1025,11 @@ def related_identifiers_787(self, key, value):
             "relation_type": {"id": "isdocumentedby"},
             "resource_type": {"id": "video"},
         },
+        "is identical to": {
+            "relation_type": {"id": "isidenticalto"},
+            # shared rule: the related record can be of any type
+            "resource_type": {"id": "other"},
+        },
     }
 
     if recid:
@@ -1062,6 +1070,13 @@ def related_identifiers_787(self, key, value):
             self["related_identifiers"] = rel_ids
     if new_id and new_id not in rel_ids:
         return new_id
+
+    if not recid and not report_number and title:
+        raise UnexpectedValue(
+            f"Related record only had a title (787[0_]_t) and no record ID or report number. Please add __w or __r. Title is {title}",
+            field=key,
+            value=value,
+        )
 
     raise IgnoreKey("related_identifiers")
 
