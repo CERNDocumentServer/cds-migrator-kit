@@ -142,13 +142,13 @@ Raw events of the migrated collection (reads the records state file written by `
 invenio migration stats events run --collection <TODO collection name>
 ```
 
-When the events of **all** the collections are ingested, aggregate them once:
+When the events of **all** the collections are ingested, aggregate them:
 
 ```shell
-invenio migration stats aggregate
+invenio migration stats aggregate --start-date <TODO first day of the legacy stats, e.g. 2000-01-01> --end-date <TODO last day before the first live event>
 ```
 
-It resets the `stats-bookmarks` index (with the index prefix of the environment), aggregates `record-view-agg` and `file-download-agg` up to today (`--end-date` to change) and reindexes `stats-record-view` and `stats-file-download`.
+It aggregates `record-view-agg` and `file-download-agg` over the range one month at a time. **It changes no bookmark** (neither the aggregation ones nor `stats_reindex`), so the hourly aggregation keeps tracking live traffic: do not delete the `stats-bookmarks` index. The records of the new aggregations are reindexed by the regular `reindex_stats` task (every 10 minutes), nothing to run. `--end-date` defaults to today; set it to the day before the first live event, because the aggregator skips a day that already holds live events newer than the live bookmark. It is safe to re-run after an interruption.
 
 ## 8. After the migration
 

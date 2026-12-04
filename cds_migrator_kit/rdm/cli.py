@@ -305,13 +305,18 @@ def aggregate(start_date, end_date):
     re-aggregation / re-indexing loop (the old command reset every bookmark to
     the year 2000 and then tried to aggregate everything in a single pass).
 
-    Run it once the migrated events of the collection(s) are ingested, with the
-    stats beat tasks paused (or at least before the next hourly aggregation):
-    the aggregator only picks up a migrated bucket while its events'
-    ``updated_timestamp`` (the ingestion time) is newer than the live bookmark,
-    so the live bookmark must not have advanced past the ingestion time yet.
+    Run it once the migrated events of the collection(s) are ingested. Migrated
+    events carry no ``updated_timestamp``, so the aggregator never skips their
+    buckets, whatever the live bookmark is: no need to pause the stats beat.
+
+    Set ``--end-date`` to the day before the first live event: a day that
+    already holds live events newer than the live bookmark is skipped by the
+    aggregator, and its migrated events would be missed.
+
+    No bookmark is changed at all, not even ``stats_reindex``: the regular
+    ``reindex_stats`` task picks the records of the new aggregations up on its
+    own, as every aggregated document carries a fresh ``updated_timestamp``.
     """
-    from invenio_rdm_records.services.tasks import reindex_stats
     from invenio_stats.tasks import aggregate_events
 
     start = datetime.strptime(start_date, "%Y-%m-%d")
@@ -329,9 +334,6 @@ def aggregate(start_date, end_date):
             # the live incremental aggregation.
             update_bookmark=False,
         )
-
-    click.echo("Reindexing the stats for the affected records")
-    reindex_stats(["stats-record-view", "stats-file-download"])
 
 
 @migration.group()
