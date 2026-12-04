@@ -528,7 +528,11 @@ def _pids(self, key, value):
         )
     is_doi_id = is_doi(identifier)
     is_handle_id = not is_doi_id and is_handle(identifier)
-    if not is_doi_id and is_handle_id and (scheme == "doi" or scheme == "urn/hdl"):
+    if (
+        not is_doi_id
+        and is_handle_id
+        and (scheme == "doi" or scheme == "urn/hdl" or scheme == "hdl")
+    ):
         scheme = "handle"
 
     if is_correction_material(qualifier):
@@ -573,8 +577,6 @@ def _pids(self, key, value):
         raise IgnoreKey("_pids")
 
     if scheme.upper() in PID_SCHEMES_TO_STORE_IN_IDENTIFIERS:
-        if scheme == "hdl":
-            scheme = "handle"
         ids = self.get("identifiers", [])
         ids.append({"scheme": scheme, "identifier": identifier})
         self["identifiers"] = ids
