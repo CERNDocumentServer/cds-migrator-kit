@@ -216,32 +216,21 @@ invenio migration videos stats run --filepath "path/to/file/of/rdm_records_state
 ```
 
 This will migrate only the raw statistic events. When all events are ingested to the new cluster then we will need to aggregate them.
-To do so, you need to run after you have set the correct bookmark for each event:
-on opensearch
-```
-DELETE /cds-videos-sandbox-stats-bookmarks
-
-POST /cds-videos-sandbox-stats-bookmarks/_doc
-{
-  "date": "2000-06-26T15:56:05.755394",
-  "aggregation_type": "record-view-agg"
-}
-POST /cds-videos-sandbox-stats-bookmarks/_doc
-{
-  "date": "2000-06-26T15:56:05.755394",
-  "aggregation_type": "stats_reindex"
-}
-```
+To do so, aggregate the migrated date range **without touching the live bookmarks** (do not delete or reset the `stats-bookmarks` index, it makes the hourly aggregation reprocess the whole history):
 
 ```python
 from invenio_stats.tasks import aggregate_events
 
-start_date = '2000-01-01'
-end_date = '2024-12-01'
-
-aggregations = ["record-view-agg"]
-aggregate_events(aggregations)
+# one month at a time keeps every call small enough to finish; repeat for each month
+aggregate_events(
+    ["record-view-agg"],
+    start_date="2017-01-01",
+    end_date="2017-01-31",
+    update_bookmark=False,
+)
 ```
+
+No bookmark is changed: the regular `reindex_stats` task reindexes the records whose stats changed.
 
 ## Clean-up dev env
 
