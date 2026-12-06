@@ -13,6 +13,9 @@ from click.testing import CliRunner
 
 from cds_migrator_kit.rdm.cli import _month_chunks, aggregate
 from cds_migrator_kit.rdm.stats import event_generator
+from cds_migrator_kit.videos.weblecture_migration.stats import (
+    event_generator as videos_event_generator,
+)
 
 
 def _chunks(start, end):
@@ -80,5 +83,5 @@ def test_aggregate_requires_start_date_and_valid_range(test_app, mocker):
 
 def test_migrated_events_have_no_updated_timestamp(mocker):
     """Without it the aggregator never skips a migrated bucket."""
-    source = open(event_generator.__file__).read()
-    assert "updated_timestamp" not in source
+    for module in (event_generator, videos_event_generator):
+        assert "updated_timestamp" not in open(module.__file__).read()
