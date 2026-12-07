@@ -1,7 +1,9 @@
 name: scp_adv
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980__a:"SC_and_PS_Advisory_Committee" -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_sc_adv
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - scps-committee
   - cern-research
-  - TODO   # slug of the community (local id was dbcc1269-a481-4d40-8ef9-66305c831840)

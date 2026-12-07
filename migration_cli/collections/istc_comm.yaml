@@ -1,7 +1,9 @@
 name: istc_comm
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980:SCICOMMPUBLISTC -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_istc
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - istc-committee
   - cern-research
-  - TODO   # slug of the community (local id was 84c28df7-fbee-4332-883b-7b9b77480e1f)

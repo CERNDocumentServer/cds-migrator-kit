@@ -1,7 +1,9 @@
 name: psc_comm
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980:SCICOMMPUBLPSC -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_psc
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - psc-committee
   - cern-research
-  - TODO   # slug of the community (local id was 9d91ff75-573c-48db-a1c1-4f78b0a9dced)

@@ -1,7 +1,9 @@
 name: spsc_comm
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980:SCICOMMPUBLSPSC 260__c:"0000"->"1990" -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_spsc
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - spsc-committee
   - cern-research
-  - TODO   # slug of the community (local id was 0ce97700-d80e-4bbb-89c4-690be8f37817)

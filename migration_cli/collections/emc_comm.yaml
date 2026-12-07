@@ -1,7 +1,9 @@
 name: emc_comm
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980:SCICOMMPUBLEMC -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_emc
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - emc-committee
   - cern-research
-  - TODO   # slug of the community (local id was 7b33dda1-a8b0-4d6b-808f-707fa3e63828)

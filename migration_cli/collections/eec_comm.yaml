@@ -1,7 +1,9 @@
 name: eec_comm
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980:SCICOMMPUBLEEC -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_eec
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - eec-committee
   - cern-research
-  - TODO   # slug of the community (local id was 71a01272-00c7-48d2-9140-487d01ae8367)

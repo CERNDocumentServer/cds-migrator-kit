@@ -1,7 +1,9 @@
 name: tcc_comm
-queries: []   # TODO legacy queries of the collection (used by the legacy script only)
+queries:
+  - q: '980:SCICOMMPUBLTCC -980:PHOTOLAB -980:PHOTOARC -980:VIDEOARC -595:PSARCHIVE -595:SPSARCHIVE -595:LEPARCHIVE'
+    dump_file_prefix: former_comm_tcc
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
+  - tcc-committee
   - cern-research
-  - TODO   # slug of the community (local id was 2ca82423-148a-42b5-86ff-03336b961c8e)
