@@ -295,7 +295,6 @@ def aggregate(start_date, end_date):
     Computes the aggregations for already-ingested *migrated* events without
     ever touching the live aggregation bookmarks:
 
-    \b
     * it processes ``[start_date, end_date]`` one month at a time, and
     * every ``aggregate_events`` call uses ``update_bookmark=False``.
 
