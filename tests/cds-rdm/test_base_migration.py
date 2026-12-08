@@ -636,6 +636,22 @@ class TestRelatedIdentifiers787:
             }
         ]
 
+    def test_archives_leaves_the_record_type_for_transform(self):
+        """An archives relation does not read resource_type during the rule."""
+        result = related_identifiers_787(
+            {"resource_type": {"id": "publication-article"}},
+            "7870_",
+            [{"i": "Archives", "w": "12345"}],
+        )
+        assert result == [
+            {
+                "identifier": "12345",
+                "scheme": "cds",
+                "relation_type": {"id": "isvariantformof"},
+                "resource_type": {"id": "__record__"},
+            }
+        ]
+
     def test_companion_paper_references_an_article(self):
         """A 7870_i 'Companion paper' relation (record 2743187) is mapped."""
         result = related_identifiers_787(
