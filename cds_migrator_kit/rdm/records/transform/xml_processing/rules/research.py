@@ -931,7 +931,7 @@ def resource_type(self, key, value):
         mapping[best_value]
     except KeyError:
         if key == "697C_" and "lexi" in value_b.lower() or "lexi" in value_a.lower():
-            subjects = self.get("subjects")
+            subjects = self.get("subjects", [])
             subjects.append({"subject": value_a if value_a else value_b})
             self["subjects"] = subjects
         # This function is invoked once per repeated 980__/697C_ occurrence

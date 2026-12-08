@@ -11,6 +11,7 @@ from cds_migrator_kit.rdm.records.transform.mappers.base import (
     RecordTransformContext,
 )
 from cds_migrator_kit.rdm.records.transform.mappers.metadata import (
+    RelatedIdentifiersMapper,
     TableOfContentsMapper,
 )
 
@@ -73,3 +74,33 @@ class TestTableOfContentsMapper:
         result = TableOfContentsMapper().map_value(_ctx({}))
 
         assert not result
+
+
+class TestRelatedIdentifiersMapper:
+    """Test RelatedIdentifiersMapper.map_value()."""
+
+    def test_archives_placeholder_becomes_the_record_resource_type(self):
+        """The archives placeholder is the record type resolved earlier."""
+        dojson_entry = {
+            "related_identifiers": [
+                {
+                    "identifier": "12345",
+                    "scheme": "cds",
+                    "relation_type": {"id": "isvariantformof"},
+                    "resource_type": {"id": "__record__"},
+                }
+            ]
+        }
+        ctx = _ctx(dojson_entry)
+        ctx.metadata["resource_type"] = {"id": "publication-article"}
+
+        result = RelatedIdentifiersMapper().map_value(ctx)
+
+        assert result == [
+            {
+                "identifier": "12345",
+                "scheme": "cds",
+                "relation_type": {"id": "isvariantformof"},
+                "resource_type": {"id": "publication-article"},
+            }
+        ]

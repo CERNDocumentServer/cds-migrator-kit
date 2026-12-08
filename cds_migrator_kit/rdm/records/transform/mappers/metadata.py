@@ -16,6 +16,7 @@ from cds_migrator_kit.rdm.migration_config import RDM_RECORDS_IDENTIFIERS_SCHEME
 from cds_migrator_kit.rdm.records.transform.config import (
     IDENTIFIERS_SCHEMES_TO_DROP,
     IDENTIFIERS_VALUES_TO_DROP,
+    RECORD_RESOURCE_TYPE_PLACEHOLDER,
 )
 from cds_migrator_kit.rdm.records.transform.mappers.base import FieldMapper
 
@@ -274,24 +275,35 @@ class RelatedIdentifiersMapper(FieldMapper):
     id = "related_identifiers"
 
     def map_value(self, ctx):
-        """Return related_identifiers without setlink URLs or the record's own DOI."""
+        """Return related_identifiers without setlink URLs or the record's own DOI.
+
+        An ``archives`` relation is stored with a placeholder resource type.
+        The record type is final by the time this mapper runs, so the
+        placeholder is replaced here.
+        """
         related_identifiers = ctx.dojson_entry.get("related_identifiers", [])
         record_doi = ((ctx.pids or {}).get("doi") or {}).get("identifier")
         record_doi = record_doi.strip().lower() if record_doi else None
-        return [
-            item
-            for item in related_identifiers
-            if not (
-                (item.get("scheme") or "").upper() == "URL"
-                and (item.get("identifier") or "").startswith(_SETLINK_URL_PREFIX)
-            )
+        record_resource_type = ctx.metadata.get("resource_type") or {"id": "other"}
+        resolved = []
+        for item in related_identifiers:
+            if (item.get("resource_type") or {}).get(
+                "id"
+            ) == RECORD_RESOURCE_TYPE_PLACEHOLDER:
+                item = {**item, "resource_type": dict(record_resource_type)}
+            if (item.get("scheme") or "").upper() == "URL" and (
+                item.get("identifier") or ""
+            ).startswith(_SETLINK_URL_PREFIX):
+                continue
             # the record's own DOI is already in pids, don't repeat it
-            and not (
+            if (
                 record_doi
                 and (item.get("scheme") or "").lower() == "doi"
                 and (item.get("identifier") or "").strip().lower() == record_doi
-            )
-        ]
+            ):
+                continue
+            resolved.append(item)
+        return resolved
 
 
 # Fields that pass through unchanged from dojson_entry - kept explicit in the
