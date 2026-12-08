@@ -35,6 +35,7 @@ class ATModel(CdsOverdo):
         "518__h",  # Start time of meeting/conference event
         "518__g",  # Meeting/conference identification
         "773__a",  # Duplicate DOI
+        "7870_t",  # From SIS, we can ignore this for now
         "901__u",  # Affiliation at Conversion?
         "970__b",  # spreadsheet
     }

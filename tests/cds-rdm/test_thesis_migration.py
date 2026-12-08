@@ -195,12 +195,12 @@ def test_full_thesis_stream(
 
     new_record = new_record.to_dict()
     assert new_record["metadata"]["subjects"] == [
+        {"subject": "collection:AIDA-2020"},
         {
             "id": "Detectors and Experimental Techniques",
             "subject": "Detectors and Experimental Techniques",
             "scheme": "CERN",
         },
-        {"subject": "collection:AIDA-2020"},
     ]
 
     assert new_record["metadata"]["additional_descriptions"] == [

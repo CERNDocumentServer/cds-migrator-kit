@@ -741,20 +741,19 @@ def additional_titles(self, key, value):
     raise IgnoreKey("additional_titles")
 
 
-@model.over("additional_descriptions", "^210__")
+@model.over("additional_titles", "^210__")
 @for_each_value
 def additional_titles(self, key, value):
-    """Translates title translations."""
-    _additional_descriptions = self.get("additional_descriptions", [])
+    """Translates the abbreviated title."""
     abbreviation = clean_val("a", value, str, req=True)
-    _additional_descriptions.append(
+    titles = self.get("additional_titles", [])
+    titles.append(
         {
             "title": abbreviation,
             "type": {"id": "other"},
         }
     )
-    if _additional_descriptions:
-        self["additional_titles"] = _additional_descriptions
+    self["additional_titles"] = titles
     raise IgnoreKey("additional_titles")
 
 
@@ -1058,8 +1057,17 @@ def related_identifiers_787(self, key, value):
     description = value.get("i", "").lower()
     recid = value.get("w")
     title = value.get("t")
+    report_number = value.get("r")
+    if not recid and not report_number:
+        raise UnexpectedValue(
+            "Missing related identifier",
+            field=key,
+            value=value,
+        )
     new_id = {}
     rel_ids = self.get("related_identifiers", [])
+    # 980 is applied before the other fields, so the record type is already set.
+    record_resource_type = self.get("resource_type") or {"id": "other"}
     if recid and "https://cds.cern.ch/record/" in recid:
         recid = recid.replace("https://cds.cern.ch/record/", "")
 
@@ -1137,6 +1145,14 @@ def related_identifiers_787(self, key, value):
             "relation_type": {"id": "isdocumentedby"},
             "resource_type": {"id": "video"},
         },
+        "archives": {
+            "relation_type": {"id": "isvariantformof"},
+            "resource_type": record_resource_type,
+        },
+        "is variant form of": {
+            "relation_type": {"id": "isvariantformof"},
+            "resource_type": {"id": "other"},
+        },
         "is identical to": {
             "relation_type": {"id": "isidenticalto"},
             # shared rule: the related record can be of any type
@@ -1169,7 +1185,6 @@ def related_identifiers_787(self, key, value):
                 f"Unexpected relation description {description}", field=key, value=value
             )
 
-    report_number = value.get("r")
     if not recid and report_number:
         report_id = {
             "identifier": report_number,
