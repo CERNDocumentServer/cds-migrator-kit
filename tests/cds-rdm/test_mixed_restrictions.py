@@ -140,7 +140,7 @@ def legacy_record(files, owners=(), viewers=(), restricted_collections=None):
                 if f["status"]
             ],
             "record": {
-                "owners": {"859__f": list(owners), "270__m": []},
+                "owners": list(owners),
                 "viewers": {"506__m": list(viewers), "5061_d": []},
             },
             "edit": {},
@@ -360,4 +360,43 @@ def test_grants_in_restricted_community(
         },
         "communities": {str(restricted_community.id)},
         "related": [],
+    }
+
+
+def test_manager_manages_both_split_records(
+    migrate, uploader, normal_user, community, cern_scientific_community
+):
+    """The first owner owns the records, the other one can manage both of them.
+
+    On the restricted record, the manager's grant is kept next to the view
+    grant of the restricted file, which is added afterwards.
+    """
+    legacy = legacy_record(
+        files=[
+            legacy_file("public.pdf"),
+            legacy_file("secret.pdf", status="SSO"),
+        ],
+        owners=[uploader.email, normal_user.email],
+    )
+
+    public, restricted = migrate(legacy)
+
+    assert summarize(public) == {
+        "access": {"record": "public", "files": "public"},
+        "files": ["public.pdf"],
+        "owner": uploader.email,
+        "grants": {("user", normal_user.email, "manage")},
+        "communities": {str(community.id), str(cern_scientific_community.id)},
+        "related": [("isvariantformof", restricted.id)],
+    }
+    assert summarize(restricted) == {
+        "access": {"record": "restricted", "files": "restricted"},
+        "files": ["secret.pdf"],
+        "owner": uploader.email,
+        "grants": {
+            ("role", "cern-personnel", "view"),
+            ("user", normal_user.email, "manage"),
+        },
+        "communities": {str(community.id)},
+        "related": [("isvariantformof", public.id)],
     }

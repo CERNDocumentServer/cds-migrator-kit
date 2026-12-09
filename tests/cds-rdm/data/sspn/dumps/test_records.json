@@ -38,12 +38,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter15@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter15@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -110,12 +105,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter2@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter2@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -234,12 +224,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter5@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter5@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -436,12 +421,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter6@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter6@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -526,12 +506,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter7@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter7@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -571,12 +546,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter16@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter16@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -644,12 +614,7 @@
         }
       ],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter7@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter7@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -721,12 +686,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter9@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter9@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -803,12 +763,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter10@gmail.com"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter10@gmail.com"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -878,12 +833,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter11@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter11@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -954,12 +904,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter12@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter12@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -1024,12 +969,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter13@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter13@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -1064,12 +1004,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter16@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter16@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []

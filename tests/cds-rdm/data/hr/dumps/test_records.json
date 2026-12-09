@@ -6,12 +6,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [],
-          "270__m": [
-            "admin@inveniosoftware.org"
-          ]
-        },
+        "owners": [],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -72,12 +67,7 @@
         }
       ],
       "record": {
-        "owners": {
-          "859__f": [],
-          "270__m": [
-            "admin@inveniosoftware.org"
-          ]
-        },
+        "owners": [],
         "viewers": {
           "506__m": [],
           "5061_d": []
