@@ -23,13 +23,17 @@ from cds_migrator_kit.rdm.records.transform.entities.version import RecordVersio
 class RecordVersionsTransform:
     """Builds all of a record's versions - ``MigrationEntry["versions"]``.
 
-    Groups the legacy file dumps by version, then builds each version via
-    ``RecordVersion`` from its cumulative file set: lets say a record has 2
-    files, A & B - if a new version of file A gets uploaded, the later record
-    version still needs to include file B too, so each version's file list is
-    a cumulative snapshot (latest revision per file), not just its own delta.
-    Access is computed over that same cumulative set, so a restricted file
-    carried into a later version still counts (see ``RecordVersion``).
+    Orders the legacy file dumps chronologically and starts a new record
+    version at every file upload (each file revision is its own upload). Each
+    version is built via ``RecordVersion`` from its cumulative file set: lets
+    say file A is uploaded in 2008 and file B in 2010 - version 1 holds only A,
+    version 2 holds A and B. Likewise, if a new revision of A is uploaded
+    later, that version holds the new A and the unchanged B, so each version's
+    file list is a cumulative snapshot (latest revision per file at that point
+    in time), not just its own delta. The legacy per-file version number does
+    NOT decide the record version - only the creation date does. Access is
+    computed over that same cumulative set, so a restricted file carried into
+    a later version still counts (see ``RecordVersion``).
 
     Exception: when the record's DOI is external (not minted by our
     DataCite prefix - see ``RecordEntry._pids()``), we don't own/manage
@@ -74,11 +78,8 @@ class RecordVersionsTransform:
         """Group legacy files by version, build + carry files forward, return."""
         record_access = self.record.access_status
 
-        # group non-skipped raw file dumps by legacy version number, in
-        # first-seen order - raw_file_dumps_by_version[v] is version v's own
-        # files (not yet carrying anything forward from earlier versions).
-        raw_file_dumps_by_version = OrderedDict()
-        representative_file = {}
+        # keep non-skipped raw file dumps only
+        raw_file_dumps = []
         for file_dump in self.raw_dump_entry["files"]:
             if self._should_skip_file(file_dump):
                 continue
@@ -91,40 +92,41 @@ class RecordVersionsTransform:
                     recid=str(file_dump["recid"]),
                     priority="critical",
                 )
-            version_number = file_dump["version"]
-            raw_file_dumps_by_version.setdefault(version_number, []).append(file_dump)
-            representative_file.setdefault(version_number, file_dump)
+            raw_file_dumps.append(file_dump)
 
-        # Derive publication dates now, before any external-DOI collapse
-        # reorders raw_file_dumps_by_version. Each version's date comes from
-        # its first (representative) file — the current/latest state per version.
+        # Every file upload (file revision) is its own version, in creation
+        # order (then legacy file version and name, so the order is stable).
+        # raw_file_dumps_by_version[n] holds only the file uploaded in step n
+        # (nothing carried forward yet). Keys are sequential 1..N, they are NOT
+        # the legacy file version numbers.
+        ordered_file_dumps = sorted(
+            raw_file_dumps,
+            key=lambda fd: (
+                arrow.get(fd["creation_date"]),
+                fd["version"],
+                fd["full_name"],
+            ),
+        )
+        raw_file_dumps_by_version = OrderedDict(
+            (n, [fd]) for n, fd in enumerate(ordered_file_dumps, start=1)
+        )
+
+        # Each version's date comes from its first (earliest) file.
         publication_dates = {
-            v: arrow.get(fd["creation_date"]).replace(tzinfo=None)
-            for v, fd in representative_file.items()
+            v: arrow.get(fds[0]["creation_date"]).replace(tzinfo=None)
+            for v, fds in raw_file_dumps_by_version.items()
         }
 
         if raw_file_dumps_by_version and self._is_external_doi():
-            # collapse every legacy file revision into a single version -
-            # its files (see the carry-forward below, still a no-op for one
-            # version) and its access/publication_date (from the latest
-            # legacy version's representative file, i.e. the current state)
-            # instead of one RDM version per legacy revision.
-            latest_version_number = max(raw_file_dumps_by_version)
+            # collapse every upload into a single version holding the
+            # latest revision of every file (see the carry-forward below, still
+            # a no-op for one version) - its access/publication_date come from
+            # the latest upload (i.e. the current state).
+            latest_upload = max(raw_file_dumps_by_version)
             raw_file_dumps_by_version = OrderedDict(
-                [
-                    (
-                        latest_version_number,
-                        [
-                            fd
-                            for fds in raw_file_dumps_by_version.values()
-                            for fd in fds
-                        ],
-                    )
-                ]
+                [(1, [fd for fds in raw_file_dumps_by_version.values() for fd in fds])]
             )
-            publication_dates = {
-                latest_version_number: publication_dates[latest_version_number]
-            }
+            publication_dates = {1: publication_dates[latest_upload]}
 
         # Build each version from its CUMULATIVE file set (its own files plus
         # every earlier version's latest file revision). Computing access over
