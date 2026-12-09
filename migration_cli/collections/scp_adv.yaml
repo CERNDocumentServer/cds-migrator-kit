@@ -5,5 +5,5 @@ queries:
 # slugs of the communities the records are added to, the same in every environment;
 # they must exist in the environment
 communities:
-  - scps-committee
+  - sc-and-ps-advisory-committee
   - cern-research
