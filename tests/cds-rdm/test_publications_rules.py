@@ -1734,8 +1734,22 @@ class TestFunding:
         assert record["funding"] == [
             {
                 "funder": {"name": "Science and Technology Facilities Council"},
-                "award": {"number": "ST/M005798/1"},
+                "award": {
+                    "title": {"en": "Science and Technology Facilities Council"},
+                    "number": "ST/M005798/1",
+                },
             }
+        ]
+
+    def test_custom_funder_without_grant_number(self):
+        record = {}
+        value = {
+            "a": "Science and Technology Facilities Council, https://ror.org/057g20z61"
+        }
+        with pytest.raises(IgnoreKey):
+            funding(record, "536__", value)
+        assert record["funding"] == [
+            {"funder": {"name": "Science and Technology Facilities Council"}}
         ]
 
     def test_classic_ec_style_unchanged(self):

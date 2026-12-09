@@ -232,56 +232,43 @@ def funding(self, key, value):
             "Multiple programmes must be in separate tag", field=key, value=value
         )
     awards = self.get("funding", [])
-    # "$a <Funder name>, https://ror.org/<id> $c <grant>": stored as a custom
-    # funder and award, as most of these funders are not in the vocabulary
-    ror_style = re.match(r"(.+?),\s*https?://ror\.org/\w+\s*$", programme or "")
-    if ror_style:
-        grant_number = value.get("c", "")
-        if not isinstance(grant_number, str):
-            raise UnexpectedValue(
-                "Multiple grant numbers must be in separate tag", field=key, value=value
-            )
-        award = {"funder": {"name": ror_style.group(1).strip()}}
-        if grant_number.strip():
-            award["award"] = {"number": grant_number.strip()}
-        if award not in awards:
-            awards.append(award)
-        self["funding"] = awards
-    elif programme and "f" in value or "c" in value:
+    # the funder is the European Commission unless 536__a names another one
+    # by a link to its ROR or its funder DOI, e.g. "Partnership for Advanced
+    # Computing in Europe, https://ror.org/038j4hz26" or "Schweizerischer
+    # Nationalfonds ..., http://dx.doi.org/10.13039/501100001711". Such a
+    # funder is not in our vocabulary, so it is stored as a custom funding
+    # entry (values given directly).
+    funder_link = re.search(
+        r"[,\s]*https?://\S*?(?:ror\.org/([0-9a-z]{9})|(10\.13039/\d+))\S*",
+        programme or "",
+        re.IGNORECASE,
+    )
+    funder_identifier = (
+        funder_link and (funder_link.group(1) or funder_link.group(2)).lower()
+    )
+    custom_funder = bool(funder_identifier) and (
+        funder_identifier not in EC_FUNDER_IDENTIFIERS
+    )
+    if (programme and "f" in value) or "c" in value or custom_funder:
         # this one is reliable, I checked the DB
         try:
             _funding = value.get("f", "").strip().lower()
-            _grant_number = value.get("c", "").strip().lower()
+            _grant_number = value.get("c", "").strip()
         except AttributeError as e:
             raise UnexpectedValue(
                 "Multiple grant numbers must be in separate tag", field=key, value=value
             )
-        # the funder is the European Commission unless 536__a names another one
-        # by a link to its ROR or its funder DOI, e.g. "Partnership for Advanced
-        # Computing in Europe, https://ror.org/038j4hz26" or "Schweizerischer
-        # Nationalfonds ..., http://dx.doi.org/10.13039/501100001711". Such a
-        # funder is not in our vocabulary, so it is stored as a custom funding
-        # entry (values given directly).
-        funder_link = re.search(
-            r"[,\s]*https?://\S*?(?:ror\.org/([0-9a-z]{9})|(10\.13039/\d+))\S*",
-            programme or "",
-            re.IGNORECASE,
-        )
-        funder_identifier = (
-            funder_link and (funder_link.group(1) or funder_link.group(2)).lower()
-        )
-        if funder_identifier and funder_identifier not in EC_FUNDER_IDENTIFIERS:
+        if custom_funder:
             funder_name = (programme[: funder_link.start()]).strip(" ,")
-            award = {
-                "funder": {"name": funder_name},
-                "award": {
+            award = {"funder": {"name": funder_name}}
+            if _grant_number:
+                award["award"] = {
                     "title": {"en": _funding or funder_name},
                     "number": _grant_number,
-                },
-            }
+                }
         else:
             award = {
-                "award": {"id": f"00k4n6c32::{_grant_number}"},
+                "award": {"id": f"00k4n6c32::{_grant_number.lower()}"},
                 "funder": {"id": "00k4n6c32"},
             }
             known_awards = existing_award_ids()
