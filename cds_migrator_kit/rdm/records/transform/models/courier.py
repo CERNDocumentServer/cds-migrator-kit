@@ -7,6 +7,7 @@
 
 """CDS-RDM CMS note model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_record import (
     rdm_base_record_model,
 )
@@ -21,7 +22,7 @@ class CourierIssueModel(CdsOverdo):
 
     __query__ = "980__:CERN_COURIER_ISSUE OR 980__:CERN_COURIER_ARTICLE"
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0248_a",
         "0248_p",
         "110__a",

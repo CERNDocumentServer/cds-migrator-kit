@@ -7,6 +7,7 @@
 
 """CDS-RDM FAP (Finance and Administrative Processes) model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_record import (
     rdm_base_record_model,
 )
@@ -18,7 +19,7 @@ class FAPModel(CdsOverdo):
 
     __query__ = "980__:INTNOTEFAPPUBL"
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "100__m",
         "300__a",  # number of pages
         "8564_8",

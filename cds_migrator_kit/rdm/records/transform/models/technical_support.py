@@ -8,6 +8,7 @@
 """CDS-RDM CMS note model."""
 
 from cds_migrator_kit.rdm.collection_conf import conf_query
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -23,7 +24,7 @@ class TechnicalSupportModel(CdsOverdo):
     # notation of the models
     __query__ = conf_query(["dep_ts", "dep_mt", "dep_sb"])
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "030__a",
         "690c_a",
         "595__i",  # "INSPEC"  id

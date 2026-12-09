@@ -7,6 +7,7 @@
 
 """CDS-RDM Yellow report model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -18,7 +19,7 @@ class BookModel(CdsOverdo):
 
     __query__ = '980__:BOOK OR 980__:BOOk 690C_:BOOK -690C:BOOKSUGGESTION -980__c:MIGRATED -690C_:"YELLOW REPORT" -690C_:"Yellow Report"'
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0248_a",
         "0248_p",
         "0248_q",

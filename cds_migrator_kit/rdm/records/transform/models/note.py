@@ -7,11 +7,14 @@
 
 """CDS-RDM CMS note model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.transform.overdo import CdsOverdo
 
 
 class CMSNote(CdsOverdo):
     """Translation Index for CDS Books."""
+
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS
 
     __query__ = "980__:INTNOTECMSPUBL 980__:NOTE"
 

@@ -7,6 +7,7 @@
 
 """CDS-RDM Bulletin Drafts model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.bulletin_issue import (
     bull_issue_model,
 )
@@ -30,7 +31,7 @@ class BulletinDraftsModel(CdsOverdo):
     """
 
     # Copy-pasted from bulletin issue
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0248_a",
         "0248_p",
         "0248_q",

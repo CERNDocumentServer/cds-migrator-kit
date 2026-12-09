@@ -7,6 +7,7 @@
 
 """CDS-RDM CMS note model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_record import (
     rdm_base_record_model,
 )
@@ -18,7 +19,7 @@ class MOUSModel(CdsOverdo):
 
     __query__ = "980__:MOUS"
 
-    __ignore_keys__ = {}
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS
 
     _default_fields = {
         "resource_type": {"id": "publication-other"},

@@ -7,6 +7,7 @@
 
 """CDS-RDM Yellow report model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -22,7 +23,7 @@ class YellowRepModel(CdsOverdo):
 
     __query__ = '690C_:YELLOWREPORT OR 690C_:"CERN Yellow Report" OR 690C_:"YELLOW REPORT" OR 690C_:Yellow Report -690C_:YELLOWREPCONTRIB -980__:THESIS'
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0248_a",
         "0248_p",
         "0248_q",

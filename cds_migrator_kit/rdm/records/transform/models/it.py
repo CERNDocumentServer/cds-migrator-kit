@@ -7,6 +7,7 @@
 
 """CDS-RDM Yellow report model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -37,7 +38,7 @@ class ITModel(CdsOverdo):
                     -980__:INTNOTECMSPUBL
                     """
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "021__a",  # Physical Location https://cds.cern.ch/record/181665/export/hm?ln=en
         "022__b",  # material type
         "0247_9",  # source of pid

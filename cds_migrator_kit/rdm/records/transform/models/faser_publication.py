@@ -7,6 +7,7 @@
 
 """CDS-RDM FASER publication model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -18,7 +19,7 @@ class FaserPublicationModel(CdsOverdo):
 
     __query__ = "693__:FASER -980__:DELETED -980__.c:MIGRATED -980__.a:DUMMY"
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0247_9",  # Checked with library, ignore. 20 records has 2 and 9 subfields.
         "0248_a",
         "0248_p",
