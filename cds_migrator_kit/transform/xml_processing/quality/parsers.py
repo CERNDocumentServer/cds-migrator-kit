@@ -205,3 +205,30 @@ def clean_val(
             return [_clean(to_clean)]
     else:
         return _clean(to_clean)
+
+
+class WithReplacedValues:
+    """Read-only view of a MARC field with some subfield values replaced."""
+
+    def __init__(self, field, replaced):
+        self._field = field
+        self._replaced = replaced
+
+    def get(self, key, default=None):
+        """Value of the subfield."""
+        if key in self._replaced:
+            self._field.get(key)  # keeps the subfield marked as read
+            return self._replaced[key]
+        return self._field.get(key, default)
+
+    def __getitem__(self, key):
+        """Value of the subfield."""
+        if key in self._replaced:
+            return self._replaced[key]
+        return self._field[key]
+
+    def __contains__(self, key):
+        return key in self._field
+
+    def __repr__(self):
+        return repr(self._field)
