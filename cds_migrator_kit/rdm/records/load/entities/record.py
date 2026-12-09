@@ -13,6 +13,7 @@ from typing import Dict
 
 import arrow
 from cds_rdm.minters import legacy_recid_minter
+from dateutil.parser import isoparse
 from flask import current_app
 from invenio_access.permissions import system_identity
 from invenio_db import db
@@ -41,6 +42,22 @@ _PDF_ZERO_PAGES_RE = re.compile(
     rb"/Type\s*/Pages\b(?:(?!endobj).)*?/Count\s+0\b",
     re.DOTALL,
 )
+
+
+# timezone of the legacy (naive) record creation dates
+LEGACY_TIMEZONE = "Europe/Zurich"
+
+
+def legacy_created_to_utc(value):
+    """Return a legacy record creation date as naive UTC.
+
+    Dates without a timezone are CERN local time; ones with an explicit
+    offset are respected.
+    """
+    parsed = isoparse(value)
+    if parsed.tzinfo is None:
+        parsed = arrow.get(parsed, tzinfo=LEGACY_TIMEZONE).datetime
+    return arrow.get(parsed).to("utc").naive
 
 
 def import_legacy_files(filepath):
@@ -409,9 +426,10 @@ class RecordLoad:
         2. The record's creation date if there are no files.
         3. Today's date if the original value and file creation date is missing.
         """
-        creation_date = arrow.get(self.record_entry.created).datetime.replace(
-            tzinfo=None
-        )
+        # The legacy bibrec creation date has no timezone: it is CERN local
+        # time, while the file dates are UTC. Convert it so that the first
+        # version doesn't end up 1-2 hours after the versions made from files.
+        creation_date = legacy_created_to_utc(self.record_entry.created)
 
         if version_data.get("files") and version != 1:
             # Subsequent versions should use the file creation date, instead of the record creation date,
