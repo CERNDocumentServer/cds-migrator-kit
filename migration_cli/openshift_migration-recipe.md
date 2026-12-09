@@ -85,6 +85,8 @@ kinit <account>
 cd /eos/media/cds/cds-rdm/<TODO env>/migration
 S=/opt/cds-migrator-kit/migration_cli
 
+# export PYTHONNOUSERSITE=1 # optional in case inveniomigrator package errors with permissions
+
 python $S/collection_migration.py dump records  --collection <TODO collection name>
 python $S/collection_migration.py dump comments --collection <TODO collection name>
 python $S/collection_migration.py dump files    --collection <TODO collection name>
