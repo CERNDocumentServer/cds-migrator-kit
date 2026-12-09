@@ -70,12 +70,10 @@ class RecordRestrictions(TypedDict):
     """
     record: RecordRestrictionsPermissions
     """The owners and viewers granted access for this specific record via MARC tags."""
-    edit: dict[str, list[LegacyRole] | dict[str, list[LegacyRole]]]
+    edit: dict[str, list[LegacyRole]]
     """
-    Roles with the `runbibedit` permission on this record's collections.
-
-    ``any_collection`` lists the roles that can edit any collection (instance-wide
-    curators) and ``collections`` maps each of the record's collections to its roles.
+    The collections the record is in (key) and the roles that have the
+    `runbibedit` permission on them (value).
     """
 
 
