@@ -577,6 +577,32 @@ class TestPublicEntryModifications:
 
         assert result["parent"].body["access"]["owned_by"] == {"user": "system"}
 
+    def test_public_drops_co_owner_grants(self, app):
+        """The co-owners' "manage" grants go with the owner, on the public split only."""
+        entry = _make_entry(_versions_with_epphapp())
+        co_owner_grant = {
+            "subject": {"type": "user", "id": "2"},
+            "permission": "manage",
+            "origin": "migrated",
+        }
+        entry["parent"].body["access"] = {
+            "owned_by": {"user": 1},
+            "grants": [co_owner_grant],
+        }
+
+        public = PublicEntry(
+            entry, _make_migration_logger(), approval_request=_make_approval_request()
+        ).build()
+        restricted = RestrictedEntry(
+            entry, _make_migration_logger(), approval_request=_make_approval_request()
+        ).build()
+
+        assert public["parent"].body["access"] == {"owned_by": {"user": "system"}}
+        assert restricted["parent"].body["access"] == {
+            "owned_by": {"user": 1},
+            "grants": [co_owner_grant],
+        }
+
     def test_public_adds_cern_scientific_community(self, app):
         entry = _make_entry(_versions_with_epphapp())
         result = PublicEntry(

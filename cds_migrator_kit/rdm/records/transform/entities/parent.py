@@ -107,49 +107,53 @@ class RecordParent:
         return self
 
     def _build_access(self):
-        """Resolve the owner and return the parent's access dict."""
+        """Resolve the owner(s) and return the parent's access dict."""
         restrictions: RecordRestrictions = self.raw_dump_entry["restrictions"]
-        owners: set[str] = set()
+        # A list, not a set: the first owner in the dump becomes the RDM owner
+        owners: list[str] = []
         for field in restrictions["record"]["owners"]:
             if field == "270__m":
                 # For now, we don't consider 270__m to represent owners but rather submitters
                 # or contact persons. So we ignore these.
                 continue
 
-            owners.update(restrictions["record"]["owners"][field])
+            for email in restrictions["record"]["owners"][field]:
+                if email and email not in owners:
+                    owners.append(email)
 
-        if len(owners) > 1:
-            raise ManualImportRequired(
-                message="Cannot handle records with more than one owner",
-                field="owned_by",
-                subfield="user",
+        if not owners:
+            return {"owned_by": {"user": "system"}}
+
+        owner, *co_owners = [self._resolve_user_id(email) for email in owners]
+        access = {"owned_by": {"user": owner}}
+        if co_owners:
+            # RDM has a single owner: the other legacy owners get "Can manage"
+            access["grants"] = [
+                {
+                    "subject": {"type": "user", "id": str(user_id)},
+                    "permission": "manage",
+                    "origin": "migrated",
+                }
+                for user_id in co_owners
+            ]
+        return access
+
+    def _resolve_user_id(self, email):
+        """Return the id of the user with the given email."""
+        if email in _submitter_id_by_email:
+            return _submitter_id_by_email[email]
+        try:
+            user = User.query.filter_by(email=email).one()
+            _submitter_id_by_email[email] = user.id
+            return user.id
+        except NoResultFound:
+            raise UnexpectedValue(
+                message=f"{email} not found - did you run user migration?",
                 stage="transform",
-                recid=self.record.recid,
+                recid=self.raw_dump_entry["recid"],
+                value=email,
                 priority="critical",
-                value=owners,
             )
-
-        email = None
-        if owners:
-            email = owners.pop().lower()
-        if not email:
-            owner = "system"
-        elif email in _submitter_id_by_email:
-            owner = _submitter_id_by_email[email]
-        else:
-            try:
-                user = User.query.filter_by(email=email).one()
-                _submitter_id_by_email[email] = user.id
-                owner = user.id
-            except NoResultFound:
-                raise UnexpectedValue(
-                    message=f"{email} not found - did you run user migration?",
-                    stage="transform",
-                    recid=self.raw_dump_entry["recid"],
-                    value=email,
-                    priority="critical",
-                )
-        return {"owned_by": {"user": owner}}
 
     def resource_type_applicable_for_scientific_community(self):
         """Whether the resource type is applicable for the scientific community."""

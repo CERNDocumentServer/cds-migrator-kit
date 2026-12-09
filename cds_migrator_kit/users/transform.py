@@ -37,11 +37,22 @@ class SubmitterTransform(RDMRecordTransform):
             record_dump.prepare_revisions()
 
             timestamp, json_data = record_dump.latest_revision
-            email = json_data.get("submitter")
+            restrictions = entry.get("restrictions")
+            if restrictions:
+                # Every owner, read like RecordParent._build_access() does
+                submitters = [
+                    email
+                    for field, emails in restrictions["record"]["owners"].items()
+                    if field != "270__m"
+                    for email in emails
+                ]
+            else:
+                # Dumps without restrictions (e.g. videos) only have 859__f
+                submitters = [json_data.get("submitter")]
             reviewers = json_data.get("reviewers", [])
             access_grant_emails = json_data.get("access_grant_emails", [])
             return {
-                "submitter": email,
+                "submitters": submitters,
                 "reviewers": reviewers,
                 "access_grant_emails": access_grant_emails,
             }
