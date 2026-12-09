@@ -140,21 +140,82 @@ def test_versions_preserve_file_revision_per_record_version(transform):
     raw_dump_entry = _raw_dump_entry(
         [
             _file_dump(file_version=1, checksum="checksum-v1"),
-            _file_dump(file_version=2, checksum="checksum-v2"),
-            _file_dump(full_name="test.pdf", file_version=1, checksum="checksum-v3"),
+            _file_dump(
+                file_version=2,
+                checksum="checksum-v2",
+                creation_date="2021-01-01T00:00:00+00:00",
+            ),
+            _file_dump(
+                full_name="test.pdf",
+                file_version=1,
+                checksum="checksum-v3",
+                creation_date="2022-01-01T00:00:00+00:00",
+            ),
+        ]
+    )
+
+    versions = transform._versions(raw_dump_entry, _record())
+
+    # one record version per file upload (chronological), not per legacy
+    # file version number
+    assert list(versions.keys()) == [1, 2, 3]
+    assert set(versions[1]["files"]) == {"draft.pdf"}
+    assert versions[1]["files"]["draft.pdf"]["checksum"] == "checksum-v1"
+    assert set(versions[2]["files"]) == {"draft.pdf"}
+    assert versions[2]["files"]["draft.pdf"]["checksum"] == "checksum-v2"
+    # a file added later is a new version carrying the earlier files forward
+    assert set(versions[3]["files"]) == {"draft.pdf", "test.pdf"}
+    assert versions[3]["files"]["draft.pdf"]["version"] == 2
+    assert versions[3]["files"]["test.pdf"]["version"] == 1
+    assert versions[1]["files"] is not versions[2]["files"]
+
+
+def test_versions_new_file_creates_new_version_with_previous_files(transform):
+    """File A (2008) -> v1 = {A}; file B (2010) -> v2 = {A, B}."""
+    raw_dump_entry = _raw_dump_entry(
+        [
+            _file_dump(
+                full_name="a.pdf",
+                bibdocid=1,
+                creation_date="2008-05-01T10:00:00+00:00",
+            ),
+            _file_dump(
+                full_name="b.pdf",
+                bibdocid=2,
+                creation_date="2010-03-01T10:00:00+00:00",
+            ),
         ]
     )
 
     versions = transform._versions(raw_dump_entry, _record())
 
     assert list(versions.keys()) == [1, 2]
-    assert versions[1]["files"]["draft.pdf"]["version"] == 1
-    assert versions[1]["files"]["draft.pdf"]["checksum"] == "checksum-v1"
-    assert versions[1]["files"]["test.pdf"]["version"] == 1
-    assert versions[2]["files"]["draft.pdf"]["version"] == 2
-    assert versions[2]["files"]["test.pdf"]["version"] == 1
-    assert versions[2]["files"]["draft.pdf"]["checksum"] == "checksum-v2"
-    assert versions[1]["files"] is not versions[2]["files"]
+    assert set(versions[1]["files"]) == {"a.pdf"}
+    assert set(versions[2]["files"]) == {"a.pdf", "b.pdf"}
+
+
+def test_versions_every_file_upload_is_its_own_version(transform):
+    """Even files created seconds apart get one version each."""
+    raw_dump_entry = _raw_dump_entry(
+        [
+            _file_dump(
+                full_name="a.pdf",
+                bibdocid=1,
+                creation_date="2008-05-01T10:00:00+00:00",
+            ),
+            _file_dump(
+                full_name="b.pdf",
+                bibdocid=2,
+                creation_date="2008-05-01T10:00:30+00:00",
+            ),
+        ]
+    )
+
+    versions = transform._versions(raw_dump_entry, _record())
+
+    assert list(versions.keys()) == [1, 2]
+    assert set(versions[1]["files"]) == {"a.pdf"}
+    assert set(versions[2]["files"]) == {"a.pdf", "b.pdf"}
 
 
 def test_versions_with_skipped_files(transform):
@@ -232,20 +293,29 @@ def test_versions_external_doi_collapses_into_single_version(transform):
     raw_dump_entry = _raw_dump_entry(
         [
             _file_dump(file_version=1, checksum="checksum-v1"),
-            _file_dump(file_version=2, checksum="checksum-v2"),
-            _file_dump(full_name="test.pdf", file_version=1, checksum="checksum-v3"),
+            _file_dump(
+                file_version=2,
+                checksum="checksum-v2",
+                creation_date="2021-01-01T00:00:00+00:00",
+            ),
+            _file_dump(
+                full_name="test.pdf",
+                file_version=1,
+                checksum="checksum-v3",
+                creation_date="2022-01-01T00:00:00+00:00",
+            ),
         ]
     )
 
     versions = transform._versions(raw_dump_entry, _external_doi_record())
 
-    assert list(versions.keys()) == [2]
-    assert set(versions[2]["files"]) == {"draft.pdf", "test.pdf"}
+    assert list(versions.keys()) == [1]
+    assert set(versions[1]["files"]) == {"draft.pdf", "test.pdf"}
     # the latest revision of a same-named file wins, same as the regular
     # cross-version carry-forward would produce
-    assert versions[2]["files"]["draft.pdf"]["version"] == 2
-    assert versions[2]["files"]["draft.pdf"]["checksum"] == "checksum-v2"
-    assert versions[2]["files"]["test.pdf"]["version"] == 1
+    assert versions[1]["files"]["draft.pdf"]["version"] == 2
+    assert versions[1]["files"]["draft.pdf"]["checksum"] == "checksum-v2"
+    assert versions[1]["files"]["test.pdf"]["version"] == 1
 
 
 def test_versions_external_doi_with_no_files_falls_back_to_metadata_only(transform):
@@ -300,8 +370,8 @@ def test_versions_all_public_files_stay_public(transform):
 
     versions = transform._versions(raw_dump_entry, _record())
 
-    assert set(versions[1]["files"]) == {"a.pdf", "b.pdf"}
-    assert versions[1]["access"] == {"record": "public", "files": "public"}
+    assert set(versions[2]["files"]) == {"a.pdf", "b.pdf"}
+    assert versions[2]["access"] == {"record": "public", "files": "public"}
     transform.migration_logger.add_information.assert_not_called()
 
 
@@ -391,7 +461,8 @@ def test_versions_restriction_comes_from_current_file_statuses(transform):
 
     versions = transform._versions(raw_dump_entry, _record())
 
-    assert list(versions.keys()) == [1, 2]
+    # A v1, B v1 (same date, ordered by name), A v2: one version per upload
+    assert list(versions.keys()) == [1, 2, 3]
     for version in versions.values():
         assert version["access"] == {"record": "public", "files": "restricted"}
 
@@ -531,9 +602,9 @@ def test_external_doi_stays_on_body_when_versions_collapsed(monkeypatch, transfo
 
     versions = transform._versions(raw_dump_entry, record)
 
-    assert list(versions) == [2]
+    assert list(versions) == [1]
     assert record.body["pids"]["doi"] == EXTERNAL_DOI
-    assert "pids" not in versions[2]
+    assert "pids" not in versions[1]
 
 
 def test_known_corrupt_checksum_raises_manual_import(transform):
