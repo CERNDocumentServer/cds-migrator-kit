@@ -7,6 +7,7 @@
 
 """CDS-RDM CMS note model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -18,7 +19,7 @@ class TEModel(CdsOverdo):
 
     __query__ = "980__:INTNOTETEPUBL OR 710__.5:TE -980__:BOOK -710__.5:EN -690C_:YELLOWREPORT -690C_:YELLOW REPORT -980__:THESIS"
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0248_a",
         "0248_p",
         "0248_q",

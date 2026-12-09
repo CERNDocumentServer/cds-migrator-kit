@@ -7,6 +7,7 @@
 
 """CDS-RDM CMS note model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -20,7 +21,7 @@ class AnnualReportModel(CdsOverdo):
         "980__.a:CERN_Annual_Report_Issues OR 980__.a:CERN_Annual_Report_Contributions"
     )
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "000tjt",  # seems like a hidden field, not expressed in MARC 1952785
         "0248_a",
         "0248_p",

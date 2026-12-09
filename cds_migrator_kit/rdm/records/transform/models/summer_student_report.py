@@ -19,6 +19,7 @@
 
 """CDS-RDM Summer student model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_publication_record import (
     rdm_base_publication_model,
 )
@@ -30,7 +31,7 @@ class SummerStudentNotes(CdsOverdo):
 
     __query__ = "037__:CERN-STUDENTS-Note-* -980__c:DELETED"
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         # decided to ignore
         "0248_a",  # oai identifier, not needed to migrate, TBD
         "0248_p",  # oai identifier, not needed to migrate, TBD

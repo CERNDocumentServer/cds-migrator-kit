@@ -7,6 +7,7 @@
 
 """CDS-RDM IT Meetings report model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.rdm.records.transform.models.base_record import (
     rdm_base_record_model,
 )
@@ -18,7 +19,7 @@ class ITMeetingsModel(CdsOverdo):
 
     __query__ = "(980__.a:EVENTSFROMINDICO AND 980__.b:INDICO_IT-DEP) OR (980__.a:CONTRIBUTIONSFROMINDICO AND 980__.b:INDICO_IT-DEP)"
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         "0248_a",
         "0248_p",
         "0248_q",

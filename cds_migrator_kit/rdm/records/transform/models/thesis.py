@@ -19,6 +19,7 @@
 
 """CDS-RDM Summer student model."""
 
+from cds_migrator_kit.rdm.records.transform.models._config import IGNORE_SYSTEM_KEYS
 from cds_migrator_kit.transform.overdo import CdsOverdo
 
 from .base_publication_record import rdm_base_publication_model
@@ -31,7 +32,7 @@ class ThesisModel(CdsOverdo):
         "(980__:THESIS OR 980__:Thesis OR 980__:thesis) -980__:DUMMY -980__.c:HIDDEN"
     )
 
-    __ignore_keys__ = {
+    __ignore_keys__ = IGNORE_SYSTEM_KEYS | {
         # decided to ignore
         # spreadsheet https://docs.google.com/spreadsheets/d/1S5x0pP1WnSIWPDZ_7WyFx87aHZ_Ni6y8v1nSC2TBNfg/edit?usp=sharing (ignored tab)
         # spreadsheet to be moved to cernbox when ready

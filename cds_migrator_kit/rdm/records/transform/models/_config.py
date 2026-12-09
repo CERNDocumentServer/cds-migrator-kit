@@ -61,6 +61,9 @@ IGNORE_SYSTEM_KEYS = {
     "8564_8",  # File information (done by file dump)
     "8564_q",  # File links File information (done by file dump)
     "8564_z",  # Websubmit "stamp" (migrated as file metadata)
+    "595_Da",  # Checked with library, ignore
+    "595_Dd",  # Checked with library, ignore
+    "595_Ds",  # Checked with library, ignore
     "859__f",  # The submitter(s) is now imported via the `restrictions` key of the dump
     "905__m",  # Submitter email address
     "916__y",  # year, redundant value
