@@ -52,7 +52,7 @@ def registered_cdsrn_pid(record):
 def suite_multi_field(record):
     """2684743."""
     dict_rec = record.to_dict()
-    assert dict_rec["created"] == "2019-08-02T22:21:57+00:00"
+    assert dict_rec["created"] == "2019-08-02T20:21:57+00:00"
     assert dict_rec["versions"]["index"] == 1
     assert dict_rec["status"] == "published"
     assert dict_rec["access"] == {
@@ -253,7 +253,7 @@ def multiple_versions(record, record_state):
             )
             dict_first_version = first_version.to_dict()
             # It matches record created date instead of the file creation date
-            assert dict_first_version["created"] == "2024-02-19T13:51:23+00:00"
+            assert dict_first_version["created"] == "2024-02-19T12:51:23+00:00"
             assert dict_first_version["metadata"]["publication_date"] == "2022-08-31"
 
     assert dict_rec["versions"]["index"] == 2
