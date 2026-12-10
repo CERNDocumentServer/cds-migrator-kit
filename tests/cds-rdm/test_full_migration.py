@@ -434,9 +434,9 @@ def author_with_inspire(record):
     """2294138."""
     dict_rec = record.to_dict()
     assert "contributors" in dict_rec["metadata"]
-    # Assert that the creation date matches the file creation date
-    # as the record's one is missing
-    assert dict_rec["created"] == "2017-11-23T16:29:37+00:00"
+    # Version 1 gets the legacy record creation date (2017-11-23 16:29:37 CET),
+    # converted from CERN local time to UTC
+    assert dict_rec["created"] == "2017-11-23T15:29:37+00:00"
     assert dict_rec["metadata"]["contributors"] == [
         {
             "person_or_org": {
