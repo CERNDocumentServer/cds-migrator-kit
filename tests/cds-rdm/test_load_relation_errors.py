@@ -9,12 +9,12 @@
 
 from invenio_records.systemfields.relations.errors import InvalidRelationValue
 
-from cds_migrator_kit.rdm.records.load.load import CDSMigrationEntryLoad
+from cds_migrator_kit.rdm.records.load.messages import relation_error_message
 
 
 def message(text):
     """Message built for a relation error."""
-    return CDSMigrationEntryLoad._relation_error_message(InvalidRelationValue(text))
+    return relation_error_message(InvalidRelationValue(text))
 
 
 def test_unknown_award_asks_curators_to_decide():

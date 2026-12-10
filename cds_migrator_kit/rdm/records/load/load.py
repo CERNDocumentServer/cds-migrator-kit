@@ -331,7 +331,7 @@ class CDSMigrationEntryLoad(Load):
             self.migration_logger.add_log(e, record=entry)
         except InvalidRelationValue as e:
             exc = ManualImportRequired(
-                message=self._relation_error_message(e),
+                message=relation_error_message(e),
                 field="validation",
                 stage="load",
                 recid=recid,
@@ -356,11 +356,6 @@ class CDSMigrationEntryLoad(Load):
                 priority="warning",
             )
             self.migration_logger.add_log(exc, record=entry)
-
-    @staticmethod
-    def _relation_error_message(error):
-        """Describe an unknown vocabulary value in words a curator understands."""
-        return relation_error_message(error)
 
     def _cleanup(self, *args, **kwargs):
         """Post migration process."""
