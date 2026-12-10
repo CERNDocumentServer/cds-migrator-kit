@@ -240,7 +240,8 @@ class PublicEntry(SplitEntry):
         # TODO: all scientific community ops should be in the load step.
         if self.approval_request is not None:
             split.pop("_request_data", None)
-            split["parent"].body["access"]["owned_by"] = {"user": "system"}
+            # Also drops the co-owners' grants, along with the owner
+            split["parent"].body["access"] = {"owned_by": {"user": "system"}}
 
         if (
             self.approval_request is not None
