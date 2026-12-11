@@ -65,6 +65,14 @@ class CLICModel(CdsOverdo):
 
 **bases** - by defining bases of models you can specify a parent model which fits all the subsets of records (f.e. 245 - title field MARC to JSON translation could be the same for all the models)
 
+**field_rule_priority** - list of MARC tags that `CdsOverdo.do` applies first, in the order written. Every field keeps the field-key order from before priority existed, so adding a tag to the list only moves that tag ahead of the others. Identical field keys keep their original order. The default is `["980"]`, set on `CdsOverdo` as `FIELD_RULE_PRIORITY` in `cds_migrator_kit/transform/overdo.py`. `do` reads the list from the model that is running (`self.field_rule_priority`), so a model replaces it by defining the same attribute. Include `"980"` when that tag should still run before the others. A later rule can then read a value an earlier rule already wrote, for example the resource type.
+
+```python
+class StaffAssociationModel(CdsOverdo):
+    # 245 sets publication-article before 980 decides the resource type.
+    field_rule_priority = ["245", "980"]
+```
+
 **entry_point_group** - reference to where the model should lookup for the set of the MARC translation rules, see the entrypoints below.
 
 After defining your model and set of rules,you have to register them in the entrypoints of your application, in setup.cfg:

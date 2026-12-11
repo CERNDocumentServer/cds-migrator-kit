@@ -14,6 +14,13 @@ from dojson._compat import iteritems
 from dojson.errors import IgnoreKey, MissingRule
 from dojson.utils import GroupableOrderedDict
 
+# Default tag order. Listed tags run first, in this order.
+# Unlisted tags run after them, in tag order.
+# A model replaces this by setting its own ``field_rule_priority``.
+FIELD_RULE_PRIORITY = [
+    "980",
+]
+
 
 def _count_901_values(items):
     """Count non-empty 901__u values across every 901 field."""
@@ -28,11 +35,25 @@ def _count_901_values(items):
     return total
 
 
+def _field_sort_key(item, priority_tags):
+    """Order fields by ``priority_tags``, then by tag.
+
+    Repeated values of one tag keep their original order because the sort
+    is stable. A field key is the tag plus indicators, for example ``980__``.
+    """
+    key = str(item[0])
+    for priority, tag in enumerate(priority_tags):
+        if key.startswith(tag):
+            return (priority, key)
+    return (len(priority_tags), key)
+
+
 class CdsOverdo(Overdo):
     """Overwrite API of Overdo dojson class."""
 
     rectype = None
     _default_fields = None
+    field_rule_priority = FIELD_RULE_PRIORITY
 
     def over(self, name, *source_tags, override_tag=False, **kwargs):
         """Register creator rule.
@@ -92,7 +113,8 @@ class CdsOverdo(Overdo):
             items = blob.iteritems(repeated=True)
         else:
             items = iteritems(blob)
-        items = sorted(items, key=lambda item: item[0])
+        priority_tags = self.field_rule_priority
+        items = sorted(items, key=lambda item: _field_sort_key(item, priority_tags))
         # 901 fields are applied one at a time, so a rule cannot tell a single
         # 901 from several by looking at the current value. Count every 901__u
         # on the record before the rules run.

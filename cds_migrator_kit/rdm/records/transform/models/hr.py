@@ -17,6 +17,9 @@ from cds_migrator_kit.transform.overdo import CdsOverdo
 class HrModel(CdsOverdo):
     """Translation model for MoUs."""
 
+    # Keyword fields set a resource type before 980.
+    field_rule_priority = ["650", "653", "693", "694", "695", "980"]
+
     __query__ = """980__:INTNOTEHRPUBL OR
                    980__:STAFFRULES OR
                    980__:STAFFRULESVD OR

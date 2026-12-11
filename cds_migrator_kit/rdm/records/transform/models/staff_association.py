@@ -17,6 +17,10 @@ from cds_migrator_kit.transform.overdo import CdsOverdo
 class StaffAssociationModel(CdsOverdo):
     """Translation model for Staff Association."""
 
+    # 245 sets publication-article for a Staff Association Journal before 980
+    # decides the resource type.
+    field_rule_priority = ["245", "980"]
+
     __query__ = """
         (
             980__:"BULLETINSTAFF"
