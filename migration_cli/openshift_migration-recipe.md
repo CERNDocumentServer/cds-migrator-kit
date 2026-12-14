@@ -14,7 +14,7 @@ The data of the collection is kept apart, under the root of the migration data o
     duplicated_pids.json       duplicates to redirect            (prepare)
     ep_report_number_dups.json EP report numbers to review       (prepare)
     report_number_cross_dups.json  report numbers shared outside the collection (prepare)
-/eos/media/cds/cds-rdm/<env>/migration/users/    people.csv, shared by all collections
+/eos/media/cds/cds-rdm/<env>/migration/users/    people.csv, missing_users.json, shared by all collections
 ```
 
 ## 1. Data analysis (before moving to environments)
@@ -177,4 +177,4 @@ It aggregates `record-view-agg` and `file-download-agg` over the range one month
 - **Data root**: the data goes to `/eos/media/cds/cds-rdm/<env>/migration` for `dev`, `sandbox` and `prod` (no setting needed). Locally (`INVENIO_CDS_MIGRATOR_KIT_ENV=local`, the default) the pod side uses `migration_cli/rdm-data` of the repository, or `INVENIO_CDS_MIGRATOR_KIT_MIGRATION_ROOT` (a relative path is relative to the repository root); the legacy script takes `--root` (or `CDS_MIGRATION_ROOT`) together with `--env local`. `dump files` takes `--legacy-files-root` for the source of the legacy files. The dump steps still need the legacy tools (`inveniomigrator`, legacy Invenio). See `cds_migrator_kit/rdm/README.md` for the local flow.
 - **Configuration folder**: `migration_cli/collections` of the checkout. On the pod it is set by `INVENIO_CDS_MIGRATOR_KIT_COLLECTIONS_DIR` (done in the `Dockerfile`), on the legacy script by `--confs-dir`.
 - Collections that still have an entry in `cds_migrator_kit/rdm/streams.yaml` and no configuration file in `migration_cli/collections/` keep working as before: the CLI falls back to `streams.yaml` if there is no `migration_cli/collections/<collection>.yaml`.
-- `people.csv` is read from `/eos/media/cds/cds-rdm/<env>/migration/users/`; it is not copied into the collection.
+- `people.csv` and `missing_users.json` are read from `/eos/media/cds/cds-rdm/<env>/migration/users/`; they are not copied into the collection. `missing_users.json` (the legacy CDS `user` table) is downloaded from the same place as `people.csv`.

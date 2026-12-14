@@ -16,7 +16,7 @@ With `CDS_MIGRATOR_KIT_ENV` set to `local` the loader does not read the legacy f
 
 - the services running (PostgreSQL, OpenSearch, RabbitMQ, Redis) and a Celery worker
 - the package installed: `pip install -e ".[rdm]"`
-- `people.csv` of the environment, see step 2
+- `people.csv` and `missing_users.json` of the environment, see step 2
 
 ### Initialise the instance (first time only)
 
@@ -82,6 +82,7 @@ The local "root" of the migration data is the folder `migration_cli/rdm-data/` o
 ```
 <repo>/migration_cli/rdm-data/        <- the root (default of the local environment)
     users/people.csv                   shared by all collections
+    users/missing_users.json           shared by all collections
     antares/                           <- the working directory of the collection
         dump/                          records dump
         comments/                      optional, comments of the collection
@@ -93,6 +94,7 @@ mkdir -p migration_cli/rdm-data/users migration_cli/rdm-data/antares
 
 `people.csv` is the people authority export of the environment. Copy it to `migration_cli/rdm-data/users/people.csv` from the EOS `users` folder, or recreate it as described in `migration_cli/openshift_migration-recipe.md`.
 
+`missing_users.json` (the users of the legacy CDS `user` table) is needed by `invenio migration users submitters run` and must be downloaded from the same place as `people.csv`: copy it from the EOS `users` folder to `migration_cli/rdm-data/users/missing_users.json`.
 ## 2. Configuration
 
 The configuration of a collection is the file `migration_cli/collections/antares.yaml` of the repository, the same for every environment (all the options in `migration_cli/collections/_example.yaml`):
