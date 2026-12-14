@@ -89,7 +89,7 @@ invenio migration community dump --slug 'sspn' --title 'Summer Student Project N
 
 #### Missing Users files
 
-Make sure to add the user files required to be able to run the migration. The files can be found in `/eos/media/cds/cds-rdm/dev/migration/users/`. They should be stored in path indicated in the streams.yaml, the value that corresponds to the `record.transform.missing_users` key.
+Make sure to add the user files required to be able to run the migration. The files (`people.csv` and `missing_users.json`) can be found in `/eos/media/cds/cds-rdm/dev/migration/users/`. They should be stored in path indicated in the streams.yaml, the value that corresponds to the `record.transform.missing_users` key.
 
 #### Records migration
 
