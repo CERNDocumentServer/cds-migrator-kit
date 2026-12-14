@@ -1,0 +1,24 @@
+name: sndlhc
+queries:
+  - q: '693:SND@LHC 980:PREPRINT -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-papers
+  - q: '980:SND@LHC_Reports -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-reports
+  - q: '693:SND@LHC 980:CONFERENCEPAPER -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-conference-papers
+  - q: '693:SND@LHC 980:NOTE -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-notes
+  - q: '980:SNDLHCCERNTALK -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-slides
+  - q: '693:SND@LHC 980:INTNOTE -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-int-notes
+  - q: '693:SND@LHC 980:DRAFT -690C_:SCICOM -980:ANNOUNCEMENT -980:INTNOTEATLASPUBL'
+    dump_file_prefix: sndlhc-drafts
+flags:
+  include_plots: true
+  create_inclusion_request: true
+  preferred_model: sndlhc
+# slugs of the communities the records are added to, the same in every environment;
+# they must exist in the environment
+communities:
+  - sndlhc-collaboration
