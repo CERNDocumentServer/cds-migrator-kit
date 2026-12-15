@@ -61,6 +61,9 @@ class SplitMigrationEntryLoad(CDSMigrationEntryLoad):
         if not entry:
             return
 
+        if entry.get("already_migrated"):
+            return self._load_already_migrated(entry)
+
         recid = entry["record"].recid
         if self._should_skip_recid(recid):
             return
