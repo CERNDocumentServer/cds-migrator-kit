@@ -25,7 +25,10 @@ from invenio_i18n import _
 from invenio_pidstore.errors import PIDAlreadyExists, PIDDoesNotExistError
 from invenio_pidstore.models import PersistentIdentifier
 from invenio_rdm_migrator.load.base import Load
-from invenio_rdm_records.proxies import current_rdm_records_service
+from invenio_rdm_records.proxies import (
+    current_rdm_records_service,
+    current_record_communities_service,
+)
 from invenio_records.systemfields.relations import InvalidRelationValue
 from invenio_search.engine import dsl
 from marshmallow import ValidationError
@@ -35,7 +38,6 @@ from cds_migrator_kit.errors import (
     CDSMigrationException,
     GrantCreationError,
     ManualImportRequired,
-    RecordFlaggedCuration,
     UnexpectedValue,
 )
 from cds_migrator_kit.rdm.records.load.messages import relation_error_message
@@ -259,10 +261,87 @@ class CDSMigrationEntryLoad(Load):
             "recid", [hit["parent"]["id"] for hit in result.hits], "arxiv"
         )
 
+    def _existing_record_is_restricted(self, record_item):
+        """Check the current access state of an already-migrated RDM record.
+
+        Reads the live record (DB) rather than the legacy MARCXML, since
+        access restrictions may have been changed in RDM after migration.
+        """
+        access = record_item.data.get("access", {})
+        return access.get("record") != "public" or access.get("files") != "public"
+
+    def _load_already_migrated(self, entry):
+        """Add an already-migrated record to the target communities.
+
+        The transform yields ``{"already_migrated": True, "recid": ...,
+        "communities_ids": [...]}`` for legacy recids that were migrated
+        before. Communities the record is already in are skipped; if
+        anything is missing and the record (or its files) is restricted, it
+        is not added automatically and is logged for manual handling.
+        """
+        recid = entry["recid"]
+        communities_ids = entry["communities_ids"]
+        try:
+            parent_pid = get_pid_by_legacy_recid(str(recid))
+            # bulk_add resolves record_ids via RDMRecord.pid.resolve(), which
+            # -- unlike read_latest -- has no fallback for a parent-level
+            # recid (what get_pid_by_legacy_recid returns). We must pass the
+            # record's own id instead.
+            record_item = current_rdm_records_service.read_latest(
+                system_identity, id_=parent_pid.pid_value
+            )
+            current_ids = set(
+                record_item.data.get("parent", {}).get("communities", {}).get("ids", [])
+            )
+            missing_ids = [c for c in communities_ids if str(c) not in current_ids]
+            if missing_ids and self._existing_record_is_restricted(record_item):
+                raise ManualImportRequired(
+                    message=(
+                        "Existing record is restricted or has "
+                        "restricted files; not adding to "
+                        "communities automatically"
+                    ),
+                    field="access",
+                    stage="load",
+                    recid=recid,
+                    priority="warning",
+                )
+            if not self.dry_run:
+                for community_id in missing_ids:
+                    current_record_communities_service.bulk_add(
+                        system_identity, community_id, [record_item.id]
+                    )
+        except NoResultFound:
+            self.migration_logger.add_information(
+                recid,
+                {
+                    "message": (
+                        "Problem with PIDs - minted legacy recid but "
+                        "no corresponding parent record found."
+                    ),
+                    "value": recid,
+                },
+            )
+        except ManualImportRequired as exc:
+            self.migration_logger.add_log(exc, record={"recid": recid})
+
+        self.migration_logger.add_information(
+            recid,
+            {
+                "message": "Record already migrated, skipping,"
+                " added existing {} to communities {}".format(recid, communities_ids),
+                "value": recid,
+            },
+        )
+        self.migration_logger.finalise_record(recid)
+
     def _load(self, entry: MigrationEntry):
         """Use the services to load the entry."""
         if not entry:
             return
+
+        if entry.get("already_migrated"):
+            return self._load_already_migrated(entry)
 
         recid = entry["record"].recid
         if self._should_skip_recid(recid):

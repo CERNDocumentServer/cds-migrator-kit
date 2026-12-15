@@ -9,21 +9,13 @@
 
 import logging
 import re
-from collections import OrderedDict
 from copy import deepcopy
 from pathlib import Path
 from typing import Optional
 
 from cds_rdm.legacy.models import CDSMigrationAffiliationMapping
-from cds_rdm.legacy.resolver import get_pid_by_legacy_recid
-from invenio_access.permissions import system_identity
 from invenio_pidstore.models import PersistentIdentifier, PIDStatus
 from invenio_rdm_migrator.logging import Logger
-from invenio_rdm_records.proxies import (
-    current_rdm_records_service,
-    current_record_communities_service,
-)
-from sqlalchemy.exc import NoResultFound
 
 from cds_migrator_kit.errors import (
     ManualImportRequired,
@@ -276,80 +268,18 @@ class CDSToRDMRecordTransform:
         """Return True if the legacy recid was already migrated."""
         return str(raw_dump_entry["recid"]) in self._migrated_recids
 
-    def _existing_record_is_restricted(self, record_id):
-        """Check the current access state of an already-migrated RDM record.
-
-        Reads live from the record service (DB) rather than the legacy
-        MARCXML, since access restrictions may have been changed in RDM
-        after migration and the legacy record data would be stale.
-        """
-        record = current_rdm_records_service.read_latest(system_identity, id_=record_id)
-        access = record.data.get("access", {})
-        return access.get("record") != "public" or access.get("files") != "public"
-
     def run(self, entries):
         """Run transformation step."""
         self._migrated_recids = self._load_migrated_recids()
         for raw_dump_entry in entries:
             if self.should_skip(raw_dump_entry):
-                recid = raw_dump_entry["recid"]
-                try:
-                    parent_pid = get_pid_by_legacy_recid(str(recid))
-                    # we don't check here if the record has 980:MIGRATED
-                    # because this does not add anything and it should not be deciding factor.
-                    # if the legacy recid has been minted - we know already the record has been migrated
-                    if self._existing_record_is_restricted(parent_pid.pid_value):
-                        # checking if we need to be more careful while assigning access
-                        # to various communities
-                        raise ManualImportRequired(
-                            message=(
-                                "Existing record is restricted or has "
-                                "restricted files; not adding to "
-                                "communities automatically"
-                            ),
-                            field="access",
-                            stage="transform",
-                            recid=recid,
-                            priority="warning",
-                        )
-                    # bulk_add resolves record_ids via RDMRecord.pid.resolve(),
-                    # which -- unlike read_latest -- has no fallback for a
-                    # parent-level recid (what get_pid_by_legacy_recid returns).
-                    # We must pass the record's own recid instead.
-                    record_item = current_rdm_records_service.read_latest(
-                        system_identity, id_=parent_pid.pid_value
-                    )
-                    for community_id in self.communities_ids:
-                        current_record_communities_service.bulk_add(
-                            system_identity,
-                            community_id,
-                            [record_item.id],
-                        )
-                except NoResultFound:
-                    self.migration_logger.add_information(
-                        recid,
-                        {
-                            "message": (
-                                "Problem with PIDs - minted legacy recid but"
-                                "no corresponding parent record found."
-                            ),
-                            "value": recid,
-                        },
-                    )
-                except ManualImportRequired as exc:
-                    self.migration_logger.add_log(exc, record=raw_dump_entry)
-
-                self.migration_logger.add_information(
-                    recid,
-                    {
-                        "message": "Record already migrated, skipping,"
-                        " added existing {} to communities {}".format(
-                            recid, self.communities_ids
-                        ),
-                        "value": recid,
-                    },
-                )
-                self.migration_logger.finalise_record(recid)
+                # The load layer decides whether the existing
+                # record can be added to the target communities.
+                yield {
+                    "already_migrated": True,
+                    "recid": raw_dump_entry["recid"],
+                    "communities_ids": self.communities_ids,
+                }
                 continue
             try:
                 yield self._transform(raw_dump_entry)
