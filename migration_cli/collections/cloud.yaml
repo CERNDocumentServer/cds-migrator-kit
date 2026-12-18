@@ -1,0 +1,10 @@
+name: cloud
+queries:
+  - q: '693:CLOUD* 980:ARTICLE'
+    dump_file_prefix: cloud
+flags:
+  include_plots: true
+  create_inclusion_request: true
+  preferred_model: cloud
+communities:
+  - cloud-collaboration
