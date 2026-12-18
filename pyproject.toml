@@ -151,6 +151,7 @@ isolde = "cds_migrator_kit.rdm.records.transform.models.isolde:isolde_model"
 north_area = "cds_migrator_kit.rdm.records.transform.models.north_area:north_area_model"
 hie_isolde = "cds_migrator_kit.rdm.records.transform.models.hie_isolde:hie_isolde_model"
 moedal = "cds_migrator_kit.rdm.records.transform.models.moedal:moedal_model"
+cloud = "cds_migrator_kit.rdm.records.transform.models.cloud:cloud_model"
 eco = "cds_migrator_kit.rdm.records.transform.models.eco:eco_model"
 
 [project.entry-points."cds_migrator_kit.migrator.rules.base"]

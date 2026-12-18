@@ -264,6 +264,7 @@ EXPERIMENT_ALIASES = {
     "is485 (rex-isolde)": "IS485",
     "charm": "ea-irrad mixed-field",
     "cern elena": "ELENA",
+    "cloud ps215": "PS215",
 }
 
 # 693__e values that are keywords rather than real experiments (curated as
