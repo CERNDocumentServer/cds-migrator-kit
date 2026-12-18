@@ -50,7 +50,7 @@ def _restrictions(files):
             for i, status in enumerate(statuses.values())
             if status
         ],
-        "record": {"owners": {}, "viewers": {}},
+        "record": {"owners": [], "viewers": {}},
         "edit": {},
     }
 

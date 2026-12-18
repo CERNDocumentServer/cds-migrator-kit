@@ -58,9 +58,9 @@ class CDSSubmitterLoad(Load):
         return True
 
     def _owner(self, json_entry):
-        """Fetch or create owner."""
-        email = json_entry.get("submitter")
-        return self._find_or_create_by_email(email)
+        """Fetch or create the owners."""
+        for email in json_entry.get("submitters", []):
+            self._find_or_create_by_email(email)
 
     def _reviewers(self, json_entry):
         """Fetch or create request reviewer accounts (906__m/906__p).

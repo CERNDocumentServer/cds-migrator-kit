@@ -36,12 +36,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter13@cern.ch"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter13@cern.ch"],
         "viewers": {
           "506__m": [],
           "5061_d": []

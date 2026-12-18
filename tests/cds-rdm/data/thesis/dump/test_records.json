@@ -42,10 +42,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [],
-          "270__m": []
-        },
+        "owners": [],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -106,10 +103,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [],
-          "270__m": []
-        },
+        "owners": [],
         "viewers": {
           "506__m": [],
           "5061_d": []
@@ -271,12 +265,7 @@
       "collections": {},
       "files": [],
       "record": {
-        "owners": {
-          "859__f": [
-            "submitter10@gmail.com"
-          ],
-          "270__m": []
-        },
+        "owners": ["submitter10@gmail.com"],
         "viewers": {
           "506__m": [],
           "5061_d": []

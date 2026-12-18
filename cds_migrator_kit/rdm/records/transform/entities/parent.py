@@ -107,51 +107,46 @@ class RecordParent:
         return self
 
     def _build_access(self):
-        """Resolve the owner and return the parent's access dict."""
+        """Resolve the owner(s) and return the parent's access dict."""
         restrictions: RecordRestrictions = self.raw_dump_entry["restrictions"]
-        owners: set[str] = set()
-        for field in restrictions["record"]["owners"]:
-            if field == "270__m":
-                # For now, we don't consider 270__m to represent owners but rather submitters
-                # or contact persons. So we ignore these.
-                continue
+        if not restrictions["record"]["owners"]:
+            return {"owned_by": {"user": "system"}}
 
-            owners.update(restrictions["record"]["owners"][field])
+        # RDM has a single owner: the first one in the dump. The other legacy
+        # owners become managers, with a "Can manage" grant
+        owner_email, *managers_emails = restrictions["record"]["owners"]
+        managers_emails = set(managers_emails)  # to remove the duplicates
+        owner = self._resolve_user_id(owner_email)
+        managers = [self._resolve_user_id(email) for email in managers_emails]
 
-        if len(owners) > 1:
-            raise ManualImportRequired(
-                message="Cannot handle records with more than one owner",
-                field="owned_by",
-                subfield="user",
+        access = {"owned_by": {"user": owner}}
+        if managers:
+            access["grants"] = [
+                {
+                    "subject": {"type": "user", "id": str(user_id)},
+                    "permission": "manage",
+                    "origin": "migrated",
+                }
+                for user_id in managers
+            ]
+        return access
+
+    def _resolve_user_id(self, email):
+        """Return the id of the user with the given email."""
+        if email in _submitter_id_by_email:
+            return _submitter_id_by_email[email]
+        try:
+            user = User.query.filter_by(email=email).one()
+            _submitter_id_by_email[email] = user.id
+            return user.id
+        except NoResultFound:
+            raise UnexpectedValue(
+                message=f"{email} not found - did you run user migration?",
                 stage="transform",
-                recid=self.record.recid,
+                recid=self.raw_dump_entry["recid"],
+                value=email,
                 priority="critical",
-                value=owners,
             )
-
-        email = None
-        if owners:
-            # the submitters migration creates the accounts with a lowercased
-            # email (see users/.../rules/submitter.py), so look them up the same way
-            email = owners.pop().lower()
-        if not email:
-            owner = "system"
-        elif email in _submitter_id_by_email:
-            owner = _submitter_id_by_email[email]
-        else:
-            try:
-                user = User.query.filter_by(email=email).one()
-                _submitter_id_by_email[email] = user.id
-                owner = user.id
-            except NoResultFound:
-                raise UnexpectedValue(
-                    message=f"{email} not found - did you run user migration?",
-                    stage="transform",
-                    recid=self.raw_dump_entry["recid"],
-                    value=email,
-                    priority="critical",
-                )
-        return {"owned_by": {"user": owner}}
 
     def resource_type_applicable_for_scientific_community(self):
         """Whether the resource type is applicable for the scientific community."""

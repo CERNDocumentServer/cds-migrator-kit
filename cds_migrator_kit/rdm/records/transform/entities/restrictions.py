@@ -47,8 +47,8 @@ class RecordRestrictionsFile(TypedDict):
 class RecordRestrictionsPermissions(TypedDict):
     """MARC-derived restrictions of the record itself."""
 
-    owners: dict[str, list[str]]
-    """The submitters/owners of this records (MARC tag -> list of role names)."""
+    owners: list[str]
+    """The owners' emails of this record, without duplicates: the first one is the owner."""
     viewers: dict[str, list[str]]
     """The allowed viewers of this records (MARC tag -> list of role names)."""
 
